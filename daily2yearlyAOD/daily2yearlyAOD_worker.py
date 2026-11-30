@@ -12,7 +12,7 @@
 #   root set by the orchestrator.
 # ---------------------------------------------------------------------------
 
-import datetime, glob, os, shutil, sys, time
+import datetime, glob, os, shutil, sys, time, traceback
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mylibrary"))
 import data_paths
@@ -132,7 +132,8 @@ def aggregate(satyear, prod, envmode="current"):
     except Exception as e:
         tb = sys.exc_info()[2]
         print("An error occured on line %i" % tb.tb_lineno)
-        print(str(e))
+        print(traceback.format_exc())
+        print(arcpy.GetMessages())
         return False
 
 if __name__ == "__main__":
