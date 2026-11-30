@@ -47,6 +47,7 @@ label var flow_in_pixel_model "Flow in, pixel model";
 drop flux_to_world_rural flux_to_world_urban 
 flux_from_world_rural flux_from_world_urban;
 
+cap mkdir "..\\..\\..\\data\\dtas\\country_year";
 save "..\\..\\..\\data\\dtas\\country_year\\fluxes_merge_mod5.dta", replace;
 
 *Define set of years we want to process;
@@ -81,6 +82,7 @@ foreach year of local years{;
 
 	collapse (sum) transfer_, by(sender_country_name neighbor_country_name_);
 
+	cap mkdir "..\\..\\..\\data\dtas\\country\\aux_dtas";
 	save "..\\..\\..\\data\dtas\\country\\aux_dtas\\orderded_country_transfer`year'.dta", replace;
 
 	gen temp_sender=sender_country_name;
