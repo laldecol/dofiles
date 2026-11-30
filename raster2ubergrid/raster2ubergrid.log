@@ -1,35 +1,5 @@
-2026-10-29 10:03:37,055 Starting raster2ubergrid.py.
-2026-10-29 10:03:37,071 Processing ..\..\..\data\CCMP\generated\yearly\uwnd_2000.tif
-2026-10-29 10:03:55,991 Processing ..\..\..\data\CCMP\generated\yearly\uwnd_2001.tif
-2026-10-29 10:04:01,746 Processing ..\..\..\data\CCMP\generated\yearly\uwnd_2002.tif
-2026-10-29 10:04:07,462 Processing ..\..\..\data\CCMP\generated\yearly\uwnd_2003.tif
-2026-10-29 10:04:13,453 Processing ..\..\..\data\CCMP\generated\yearly\uwnd_2004.tif
-2026-10-29 10:04:19,359 Processing ..\..\..\data\CCMP\generated\yearly\uwnd_2005.tif
-2026-10-29 10:04:25,214 Processing ..\..\..\data\CCMP\generated\yearly\uwnd_2006.tif
-2026-10-29 10:04:31,082 Processing ..\..\..\data\CCMP\generated\yearly\uwnd_2007.tif
-2026-10-29 10:04:37,153 Processing ..\..\..\data\CCMP\generated\yearly\uwnd_2008.tif
-2026-10-29 10:04:42,888 Processing ..\..\..\data\CCMP\generated\yearly\uwnd_2009.tif
-2026-10-29 10:04:48,536 Processing ..\..\..\data\CCMP\generated\yearly\uwnd_2010.tif
-2026-10-29 10:04:54,289 Processing ..\..\..\data\CCMP\generated\yearly\uwnd_2011.tif
-2026-10-29 10:05:00,151 Processing ..\..\..\data\CCMP\generated\yearly\uwnd_2012.tif
-2026-10-29 10:05:05,892 Processing ..\..\..\data\CCMP\generated\yearly\uwnd_2013.tif
-2026-10-29 10:05:11,289 Processing ..\..\..\data\CCMP\generated\yearly\uwnd_2014.tif
-2026-10-29 10:05:17,051 Processing ..\..\..\data\CCMP\generated\yearly\uwnd_2015.tif
-2026-10-29 10:05:22,923 Processing ..\..\..\data\CCMP\generated\yearly\vwnd_2000.tif
-2026-10-29 10:05:28,667 Processing ..\..\..\data\CCMP\generated\yearly\vwnd_2001.tif
-2026-10-29 10:05:34,403 Processing ..\..\..\data\CCMP\generated\yearly\vwnd_2002.tif
-2026-10-29 10:05:40,504 Processing ..\..\..\data\CCMP\generated\yearly\vwnd_2003.tif
-2026-10-29 10:05:46,342 Processing ..\..\..\data\CCMP\generated\yearly\vwnd_2004.tif
-2026-10-29 10:05:52,538 Processing ..\..\..\data\CCMP\generated\yearly\vwnd_2005.tif
-2026-10-29 10:05:58,288 Processing ..\..\..\data\CCMP\generated\yearly\vwnd_2006.tif
-2026-10-29 10:06:03,903 Processing ..\..\..\data\CCMP\generated\yearly\vwnd_2007.tif
-2026-10-29 10:06:09,577 Processing ..\..\..\data\CCMP\generated\yearly\vwnd_2008.tif
-2026-10-29 10:06:15,439 Processing ..\..\..\data\CCMP\generated\yearly\vwnd_2009.tif
-2026-10-29 10:06:21,313 Processing ..\..\..\data\CCMP\generated\yearly\vwnd_2010.tif
-2026-10-29 10:06:27,074 Processing ..\..\..\data\CCMP\generated\yearly\vwnd_2011.tif
-2026-10-29 10:06:33,082 Processing ..\..\..\data\CCMP\generated\yearly\vwnd_2012.tif
-2026-10-29 10:06:38,975 Processing ..\..\..\data\CCMP\generated\yearly\vwnd_2013.tif
-2026-10-29 10:06:44,774 Processing ..\..\..\data\CCMP\generated\yearly\vwnd_2014.tif
-2026-10-29 10:06:50,866 Processing ..\..\..\data\CCMP\generated\yearly\vwnd_2015.tif
-2026-10-29 10:06:57,133 Converted 32 rasters to ubergrids in 2.3052083333333333 minutes
-2026-10-29 10:06:57,133 Done with raster2ubergrid.py.
+2026-11-30 17:39:54,958 Starting raster2ubergrid.py.
+2026-11-30 17:39:54,958 Input folder: S:\particulates\data_processing\data_test\T2000_base\MODIS_AOD\generated\yearly
+2026-11-30 17:39:54,959 Processing S:\particulates\data_processing\data_test\T2000_base\MODIS_AOD\generated\yearly\Terra2000avg.tif
+2026-11-30 17:40:02,721 Converted 1 rasters to ubergrids in 0.09609375 minutes
+2026-11-30 17:40:02,721 Done with raster2ubergrid.py.

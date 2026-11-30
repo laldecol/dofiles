@@ -2963,3 +2963,4 @@
 202611181227   0     3     0laldecol S:\particulates\data_processing\data\CRU\generated\yearly\ubergrid\ascii\wet2012.txt = GRIDASCII ( S:\particulates\data_processi
 202611181227   0     3     0laldecol S:\particulates\data_processing\data\CRU\generated\yearly\ubergrid\ascii\wet2013.txt = GRIDASCII ( S:\particulates\data_processi
 202611181228   0     3     0laldecol S:\particulates\data_processing\data\CRU\generated\yearly\ubergrid\ascii\wet2014.txt = GRIDASCII ( S:\particulates\data_processi
+202611301740   0     4     0laldecol S:\particulates\data_processing\data_test\T2000_base\MODIS_AOD\generated\yearly\ubergrid\ascii\Terra2000avg.txt = GRIDASCII ( S:
