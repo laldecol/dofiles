@@ -13,10 +13,16 @@
 #   to match the proven pattern in run_month2dta_py3v3.py. File-redirect with
 #   concurrent pool workers causes handle-inheritance problems on Windows.
 # Previous version saved in _old/.
+# 2026-11-30: optional arguments for test runs (dofiles#47):
+#   --years 2000 or 2000-2018, --sats T, --env current|nocell|native (passed to
+#   the worker), --data-root <sandbox>. With no arguments the run is unchanged.
 # ---------------------------------------------------------------------------
 
-import logging, os, shutil, subprocess, sys, time
+import argparse, logging, os, shutil, subprocess, sys, time
 from multiprocessing import Pool
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mylibrary"))
+import data_paths
 
 # Path to propy.bat and the worker script.
 PROPY_BAT = r"C:\Program Files\ArcGIS\Pro\bin\Python\scripts\propy.bat"
@@ -26,7 +32,7 @@ WORKER_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
 WORKER_TIMEOUT = 7200  # seconds; worker killed and marked fatal if exceeded
 MAX_RUNS = 3          # 2026-07-07: cap retries so persistent failures don't loop forever
 
-def run_satyear_via_propy(prod, satyear):
+def run_satyear_via_propy(prod, envmode, satyear):
     # Runs inside a Pool worker. Must NOT import arcpy.
     # Launches a licensed ArcGIS Pro Python process for one satellite-year.
     # Uses capture_output=True (pipes) to match the pattern in
@@ -34,7 +40,7 @@ def run_satyear_via_propy(prod, satyear):
     # handle-inheritance problems on Windows.
     # Concurrent arcpy import serialization is handled by a file lock in the
     # worker script itself, so no stagger is needed here.
-    cmd = [PROPY_BAT, WORKER_SCRIPT, str(prod), str(satyear)]
+    cmd = [PROPY_BAT, WORKER_SCRIPT, str(prod), str(satyear), str(envmode)]
     script_dir = os.path.dirname(os.path.abspath(__file__))
     try:
         env = os.environ.copy()
@@ -56,7 +62,21 @@ def run_satyear_via_propy(prod, satyear):
     except Exception as e:
         return [999, satyear, "", "Exception launching subprocess: %r" % e]
 
+def parse_years(text):
+    if "-" in text:
+        a, b = text.split("-")
+        return [str(y) for y in range(int(a), int(b) + 1)]
+    return [y.strip() for y in text.split(",")]
+
 if __name__ == '__main__':
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--years", default=None, help="e.g. 2000 or 2000-2018 (default 2000-2018)")
+    parser.add_argument("--sats", default="T", help="comma-separated satellite prefixes")
+    parser.add_argument("--env", default="current", choices=["current", "nocell", "native"])
+    parser.add_argument("--data-root", default=None, help="sandbox data root")
+    args = parser.parse_args()
+    data_paths.set_root(args.data_root)
 
     logging.basicConfig(format='%(asctime)s %(message)s',
                         filename='daily2yearlyAOD.log', filemode='w',
@@ -70,26 +90,31 @@ if __name__ == '__main__':
     os.makedirs(_temp, exist_ok=True)
     logging.info('Cleaned temp/ directory.')
 
-    # Set up output directory.
-    shutil.rmtree("../../../data/MODIS_AOD/generated/yearly", ignore_errors=True)
-    os.mkdir("../../../data/MODIS_AOD/generated/yearly")
-    logging.info('Cleaned and set up output folders.')
-
     # Declare start and end year.
     startyear = 2000
     endyear = 2018
 
     # Define satellite prefix list and year list.
     # 2026-07-07: Aqua removed -- no Aqua source data exists.
-    sats = ["T"]
+    sats = args.sats.split(",")
     years = [str(year) for year in range(startyear, endyear + 1)]
+    if args.years:
+        years = parse_years(args.years)
+
+    # Set up output directory. A run limited with --years only replaces its own
+    # outputs, so the other years in the folder are kept.
+    out_folder = data_paths.resolve("../../../data/MODIS_AOD/generated/yearly")
+    if args.years is None:
+        shutil.rmtree(out_folder, ignore_errors=True)
+    os.makedirs(out_folder, exist_ok=True)
+    logging.info('Output folder: %s', out_folder)
+    logging.info('Worker environment: %s', args.env)
 
     # Number of Pool workers. 2026-07-07: restored to 8 now that ArcGIS Pro init issue is resolved.
     nw = 8
 
     logging.info('Processing satellites %s', " ".join(sats))
-    logging.info('Start year is %s', str(startyear))
-    logging.info('End year is %s', str(endyear))
+    logging.info('Years: %s', " ".join(years))
 
     prod = "3K"
     satyears = [sat + year for sat in sats for year in years]
@@ -100,7 +125,7 @@ if __name__ == '__main__':
     # worker script; no stagger needed here.
     # Non-zero return codes trigger retries (matching pipeline convention).
     from functools import partial
-    partial_runner = partial(run_satyear_via_propy, prod)
+    partial_runner = partial(run_satyear_via_propy, prod, args.env)
     t0 = time.process_time()
     run = 1
     pending = list(satyears)

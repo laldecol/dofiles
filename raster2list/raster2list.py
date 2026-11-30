@@ -6,10 +6,14 @@
 #Updated 2026-07-06: Python 2->3 syntax fixes (print, time.clock->time.process_time);
 #   removed absolute os.chdir call; uncommented 8 disabled input folder entries;
 #   added failmarker cleanup for run_python_particulates.
+#2026-11-30: optional arguments for test runs (dofiles#47): --folders and
+#   --pattern (replace the lists below), --data-root <sandbox>.
 
-import os, time, arcpy, glob, shutil, logging
+import os, sys, time, arcpy, glob, shutil, logging, argparse
 from arcpy import env
 os.chdir("S:\\particulates\\data_processing\\dofiles_la\\dofiles\\raster2list")
+sys.path.insert(0, "S:\\particulates\\data_processing\\dofiles_la\\dofiles\\mylibrary")
+import data_paths
 
 def raster2list(outputraster):
 
@@ -77,6 +81,13 @@ def raster2list(outputraster):
 
 if __name__=="__main__":
 
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--folders", nargs="+", default=None, help="input folders, replacing the list below")
+    parser.add_argument("--pattern", default=None, help="file pattern for --folders, e.g. Terra2000avg.tif")
+    parser.add_argument("--data-root", default=None, help="sandbox data root")
+    args = parser.parse_args()
+    data_paths.set_root(args.data_root)
+
     #os.chdir("S:\\particulates\\data_processing\\dofiles_la\\dofiles\\raster2list")
     # 2026-07-06: removed absolute chdir; cwd is set by run_python_particulates.
 
@@ -119,6 +130,11 @@ if __name__=="__main__":
     # input_folderlist.append("..\\..\\..\\data\\boundaries\\generated\\ubergrid")
     # pattern_list.append("\\*disk.tif")
 
+    if args.folders:
+        input_folderlist = args.folders
+        pattern_list = ["\\" + (args.pattern or "*.tif")] * len(input_folderlist)
+    input_folderlist = [data_paths.resolve(f) for f in input_folderlist]
+
     print(input_folderlist)
     print(pattern_list)
 
@@ -132,10 +148,12 @@ if __name__=="__main__":
         ascii_folder=input_folder+"\\ascii"
         table_folder=input_folder+"\\table"
 
-        shutil.rmtree(ascii_folder, ignore_errors=True)
-        shutil.rmtree(table_folder, ignore_errors=True)
-        os.mkdir(ascii_folder)
-        os.mkdir(table_folder)
+        #A run limited with --pattern keeps the other outputs.
+        if args.pattern is None:
+            shutil.rmtree(ascii_folder, ignore_errors=True)
+            shutil.rmtree(table_folder, ignore_errors=True)
+        os.makedirs(ascii_folder, exist_ok=True)
+        os.makedirs(table_folder, exist_ok=True)
 
         for raster in glob.glob(pathname):
             t0=time.process_time()

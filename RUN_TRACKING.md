@@ -65,3 +65,19 @@ run_manifest('../../out/IND2010', 'Inputs', {'inputs.mat'}, ...
     'Expected', 'Welfare loss about 3%');
 ```
 
+
+## Testing a stage in a sandbox
+
+`pipeline_test/` runs single stages on a few years without touching production
+data (dofiles#47). Stages that support it take `--data-root <folder>`: generated
+outputs go there, and `source` folders are still read from production
+(`mylibrary/data_paths.py`). They also take `--years` (daily2yearlyAOD) or
+`--folders` / `--pattern` (raster2ubergrid, raster2list); a run limited this way
+only replaces its own outputs. With no arguments, every stage runs as before.
+
+- `check_raster.py`: grid, NoData and value checkpoint for a raster, including
+  values at the pixels in `probes.csv`.
+- `compare_layer.do`: one layer dta vs the same variable in old and current
+  `analyze_me.dta`, by `uber_code`.
+- `T2000_test.do`: the Terra 2000 test (variants base / A / B), run from
+  `pipeline_test/`. Results land in `S:\particulates\data_processing\data_test`.

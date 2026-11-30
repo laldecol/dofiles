@@ -7,6 +7,8 @@
 # Updated 2026-07-06: Python 2->3 syntax fixes (print, time.clock->time.process_time,
 #   os.makedirs exist_ok=True); uncommented 4 disabled input folders (MODIS_AOD,
 #   GPW4 national-identifier, GPW4 data-quality, MODIS_FIRE); added failmarker cleanup.
+# 2026-11-30: optional arguments for test runs (dofiles#47): --folders (replaces
+#   the folder list below), --pattern (default *.tif), --data-root <sandbox>.
 # ---------------------------------------------------------------------------
 # Import modules
 #Append dofiles\mylibrary to sys.path, to use programs defined there.
@@ -16,8 +18,10 @@ os.chdir("S:\\particulates\\data_processing\\dofiles_la\\dofiles\\raster2ubergri
 sys.path.append("S:\\particulates\\data_processing\\dofiles_la\\dofiles")
 
 
-import arcpy, shutil, glob, logging, time, mylibrary
+import arcpy, shutil, glob, logging, time, mylibrary, argparse
 from arcpy import env
+sys.path.insert(0, "S:\\particulates\\data_processing\\dofiles_la\\dofiles\\mylibrary")
+import data_paths
 
 def raster2ubergrid(input_raster,extent,outprojection):
 
@@ -63,6 +67,13 @@ def raster2ubergrid(input_raster,extent,outprojection):
 
 if __name__=='__main__':
 
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--folders", nargs="+", default=None, help="input folders, replacing the list below")
+    parser.add_argument("--pattern", default="*.tif")
+    parser.add_argument("--data-root", default=None, help="sandbox data root")
+    args = parser.parse_args()
+    data_paths.set_root(args.data_root)
+
     #Set up logging
     logging.basicConfig(format='%(asctime)s %(message)s', filename='raster2ubergrid.log', filemode='w', level=logging.DEBUG)
     logging.info('Starting raster2ubergrid.py.')
@@ -87,6 +98,9 @@ if __name__=='__main__':
     # folders.append("..\\..\\..\\data\\MODIS_LULC\\generated\\yearly\\dummy")
     folders.append("..\\..\\..\\data\\CCMP\\generated\\yearly")
 
+    if args.folders:
+        folders = args.folders
+
     #Logging info
     rastercount=0
     t0=time.process_time()
@@ -100,23 +114,28 @@ if __name__=='__main__':
         #To keep the source folder as potentially read only, we copy the file to be processed into a twin directory and then delete it when we're done.
 
         if input_folder.find("source")>=0:
-            folder_generated=input_folder.replace("source","generated")
+            folder_generated=data_paths.resolve(input_folder.replace("source","generated"))
+            input_folder=data_paths.resolve(input_folder)
             shutil.rmtree(folder_generated,ignore_errors=True)
             os.makedirs(folder_generated, exist_ok=True)
 
-            for raster in glob.glob(input_folder+"\\*.tif"):
+            for raster in glob.glob(input_folder+"\\"+args.pattern):
                 shutil.copy(raster, folder_generated)
-                deletebin.append(raster.replace("source","generated"))
+                deletebin.append(os.path.join(folder_generated, os.path.basename(raster)))
 
             input_folder=folder_generated
+        else:
+            input_folder=data_paths.resolve(input_folder)
+        logging.info('Input folder: %s', input_folder)
 
-        #Set up directories
-        shutil.rmtree(input_folder+"\\ubergrid", ignore_errors=True)
+        #Set up directories. A run limited with --pattern keeps the other outputs.
+        if args.pattern=="*.tif":
+            shutil.rmtree(input_folder+"\\ubergrid", ignore_errors=True)
         os.makedirs(input_folder+"\\ubergrid", exist_ok=True)
 
 
         #Convert rasters to ubergrid
-        for raster in glob.glob(input_folder+"\\*.tif"):
+        for raster in glob.glob(input_folder+"\\"+args.pattern):
             base=os.path.basename(raster)
             out_name=os.path.splitext(base)[0]
 

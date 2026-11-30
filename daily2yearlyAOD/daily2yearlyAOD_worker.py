@@ -5,9 +5,17 @@
 #
 # Created 2026-07-06 as part of py3/ArcGIS Pro refactor.
 # Previous single-file version saved in _old/daily2yearlyAOD.py.
+# 2026-11-30: third argument selects the environment for the yearly mean
+#   (dofiles#47): current = WGS84 + extent + ubergrid cellSize; nocell = same
+#   without cellSize; native = no environment, mean on the daily rasters' own
+#   grid (as RasterCatalogToRasterDataset MEAN did). Output goes to the data
+#   root set by the orchestrator.
 # ---------------------------------------------------------------------------
 
 import datetime, glob, os, shutil, sys, time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mylibrary"))
+import data_paths
 
 # Per-worker log written before arcpy import so we can tell whether the process
 # started but hung at DLL loading versus never started at all.
@@ -45,7 +53,21 @@ arcpy.env.overwriteOutput = True
 arcpy.env.pyramid = "NONE"
 arcpy.env.rasterStatistics = "NONE"
 
-def aggregate(satyear, prod):
+WGS84 = 'GEOGCS["GCS_WGS_1984",DATUM["D_WGS_1984",SPHEROID["WGS_1984",6378137.0,298.257223563]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]]'
+EXTENT = '-180 -59.9999999999918 180.000000000002 85.0000000000092 ' + WGS84
+CELLSIZE = "S:\\particulates\\data_processing\\data\\GPW4\\generated\\aggregated\\aggregated_gpw_2010.tif"
+
+def cell_statistics(rasters):
+    return arcpy.ia.CellStatistics(
+        in_rasters_or_constants=rasters,
+        statistics_type="MEAN",
+        ignore_nodata="DATA",
+        process_as_multiband="SINGLE_BAND",
+        percentile_value=90,
+        percentile_interpolation_type="AUTO_DETECT"
+        )
+
+def aggregate(satyear, prod, envmode="current"):
     # Aggregate all daily AOD .tif files for a satellite-year into one yearly raster.
 
     # Split satyear token into satellite name and year.
@@ -61,8 +83,8 @@ def aggregate(satyear, prod):
     # Set directories.
     data_aod = "../../../data/MODIS_AOD"
     # in_folder="S:\particulates\data_processing\data\MODIS_AOD\\arcpro_unit_tests\daily_AOD"
-    in_folder = data_aod + "/source/daily"
-    out_folder = data_aod + "/generated/yearly"
+    in_folder = data_paths.resolve(data_aod + "/source/daily")
+    out_folder = data_paths.resolve(data_aod + "/generated/yearly")
     # out_folder= "S:\particulates\data_processing\data\MODIS_AOD\\arcpro_unit_tests\yearly_aggregated"
     raster_name = sat + year + "avg.tif"
     output_raster = out_folder + "/" + raster_name
@@ -85,18 +107,27 @@ def aggregate(satyear, prod):
         _wlog("%s: starting CellStatistics" % satyear)
         
     
-        with arcpy.EnvManager(outputCoordinateSystem='GEOGCS["GCS_WGS_1984",DATUM["D_WGS_1984",SPHEROID["WGS_1984",6378137.0,298.257223563]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]]', extent='-180 -59.9999999999918 180.000000000002 85.0000000000092 GEOGCS["GCS_WGS_1984",DATUM["D_WGS_1984",SPHEROID["WGS_1984",6378137.0,298.257223563]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]]', cellSize="S:\\particulates\\data_processing\\data\\GPW4\\generated\\aggregated\\aggregated_gpw_2010.tif", geographicTransformations=None):
-            out_raster = arcpy.ia.CellStatistics(
-            in_rasters_or_constants=rasters,
-            statistics_type="MEAN",
-            ignore_nodata="DATA",
-            process_as_multiband="SINGLE_BAND",
-            percentile_value=90,
-            percentile_interpolation_type="AUTO_DETECT"
-            )
-            out_raster.save(output_raster)
-            _wlog("%s: CellStatistics done, saving..." % satyear)
-            _wlog("%s: done" % satyear)
+        _wlog("%s: environment %s" % (satyear, envmode))
+        if envmode == "current":
+            with arcpy.EnvManager(outputCoordinateSystem=WGS84, extent=EXTENT, cellSize=CELLSIZE, geographicTransformations=None):
+                out_raster = cell_statistics(rasters)
+                out_raster.save(output_raster)
+        elif envmode == "nocell":
+            with arcpy.EnvManager(outputCoordinateSystem=WGS84, extent=EXTENT, geographicTransformations=None):
+                out_raster = cell_statistics(rasters)
+                out_raster.save(output_raster)
+        elif envmode == "native":
+            # Union of the daily extents, like the old raster catalog mosaic.
+            with arcpy.EnvManager(extent="MAXOF"):
+                out_raster = cell_statistics(rasters)
+                out_raster.save(output_raster)
+            # The old raster catalog was defined as World Sinusoidal.
+            if arcpy.Describe(output_raster).spatialReference.name == "Unknown":
+                arcpy.DefineProjection_management(output_raster, sr)
+        else:
+            raise ValueError("Unknown environment: " + envmode)
+        _wlog("%s: CellStatistics done, saved %s" % (satyear, output_raster))
+        _wlog("%s: done" % satyear)
         return True
     except Exception as e:
         tb = sys.exc_info()[2]
@@ -108,13 +139,14 @@ if __name__ == "__main__":
     # Entry point when called by propy.bat from the orchestrator.
     prod    = sys.argv[1]
     satyear = sys.argv[2]
+    envmode = sys.argv[3] if len(sys.argv) > 3 else "current"
 
     #Test for debug 
     # prod="3K"
     # satyear="T2000"
 
     t0 = time.process_time()
-    success = aggregate(satyear, prod)
+    success = aggregate(satyear, prod, envmode)
     elapsed = time.process_time() - t0
     print("[%s] completed in %.1fs. success=%s" % (satyear, elapsed, str(success)))
 
