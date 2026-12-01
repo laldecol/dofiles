@@ -7,16 +7,19 @@
 *
 * Variants (daily2yearlyAOD_worker.py environment for the yearly mean):
 *   base = current (should reproduce current production exactly)
-*   A    = nocell (no ubergrid cellSize)
-*   B    = native (daily rasters' own grid, as the old raster catalog)
+*   A    = nocell (0.025 degree cell instead of the ubergrid cell)
+*   B    = native (daily rasters' own sinusoidal grid and projection)
+*   C    = native54008 (B, then labelled World Sinusoidal as the old code did)
+* A variant whose compare file already exists is not run again; delete its
+* sandbox folder to rerun it.
 
 #delimit;
 clear all;
 set more off;
 
 local year     2000;
-local variants base A B;
-local envs     current nocell native;
+local variants base A B C;
+local envs     current nocell native native54008;
 local root     "S:/particulates/data_processing/data_test";
 local oldfile  "S:/particulates/data_processing/data/dtas_backup_aug26/analyze_me.dta";
 local prodfile "S:/particulates/data_processing/data/dtas/analyze_me.dta";
@@ -31,6 +34,11 @@ foreach v of local variants {;
 	local env : word `i' of `envs';
 	local sb "`root'/T`year'_`v'";
 	local inspect = cond("`v'" == "base", "--inspect", "");
+	capture confirm file "`sb'/checks/compare_`v'.csv";
+	if !_rc {;
+		display _n "=== Variant `v': already done, skipped ===";
+		continue;
+	};
 
 	display _n "=== Variant `v' (env `env') in `sb' ===";
 	shell run_stages.bat --data-root "`sb'" --years `year' --env `env' `inspect';

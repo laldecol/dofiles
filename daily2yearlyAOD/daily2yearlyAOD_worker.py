@@ -7,9 +7,10 @@
 # Previous single-file version saved in _old/daily2yearlyAOD.py.
 # 2026-11-30: third argument selects the environment for the yearly mean
 #   (dofiles#47): current = WGS84 + extent + ubergrid cellSize; nocell = same
-#   without cellSize; native = no environment, mean on the daily rasters' own
-#   grid (as RasterCatalogToRasterDataset MEAN did). Output goes to the data
-#   root set by the orchestrator.
+#   with a 0.025 degree cell instead of the ubergrid cell; native = mean on the
+#   daily rasters' own sinusoidal grid; native54008 = native, then labelled
+#   World Sinusoidal (54008) as the old code did. Output goes to the data root
+#   set by the orchestrator.
 # ---------------------------------------------------------------------------
 
 import datetime, glob, os, shutil, sys, time, traceback
@@ -55,6 +56,7 @@ arcpy.env.rasterStatistics = "NONE"
 
 WGS84 = 'GEOGCS["GCS_WGS_1984",DATUM["D_WGS_1984",SPHEROID["WGS_1984",6378137.0,298.257223563]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]]'
 EXTENT = '-180 -59.9999999999918 180.000000000002 85.0000000000092 ' + WGS84
+FINE_CELLSIZE = 0.025  # degrees, about the 3 km daily cell; ArcGIS can't derive a default here
 CELLSIZE = "S:\\particulates\\data_processing\\data\\GPW4\\generated\\aggregated\\aggregated_gpw_2010.tif"
 
 def cell_statistics(rasters):
@@ -113,16 +115,17 @@ def aggregate(satyear, prod, envmode="current"):
                 out_raster = cell_statistics(rasters)
                 out_raster.save(output_raster)
         elif envmode == "nocell":
-            with arcpy.EnvManager(outputCoordinateSystem=WGS84, extent=EXTENT, geographicTransformations=None):
+            with arcpy.EnvManager(outputCoordinateSystem=WGS84, extent=EXTENT, cellSize=FINE_CELLSIZE, geographicTransformations=None):
                 out_raster = cell_statistics(rasters)
                 out_raster.save(output_raster)
-        elif envmode == "native":
+        elif envmode in ("native", "native54008"):
             # Union of the daily extents, like the old raster catalog mosaic.
             with arcpy.EnvManager(extent="MAXOF"):
                 out_raster = cell_statistics(rasters)
                 out_raster.save(output_raster)
-            # The old raster catalog was defined as World Sinusoidal.
-            if arcpy.Describe(output_raster).spatialReference.name == "Unknown":
+            # The old code defined its output as World Sinusoidal (WGS84
+            # ellipsoid), while the daily rasters use the MODIS sphere.
+            if envmode == "native54008":
                 arcpy.DefineProjection_management(output_raster, sr)
         else:
             raise ValueError("Unknown environment: " + envmode)
