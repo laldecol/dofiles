@@ -14,7 +14,7 @@
 #   concurrent pool workers causes handle-inheritance problems on Windows.
 # Previous version saved in _old/.
 # 2026-11-30: optional arguments for test runs (dofiles#47):
-#   --years 2000 or 2000-2018, --sats T, --env current|nocell|native (passed to
+#   --years 2000 or 2000-2018, --sats T, --env current|nocell|native|native54008 (passed to
 #   the worker), --data-root <sandbox>. With no arguments the run is unchanged.
 # ---------------------------------------------------------------------------
 
@@ -73,7 +73,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument("--years", default=None, help="e.g. 2000 or 2000-2018 (default 2000-2018)")
     parser.add_argument("--sats", default="T", help="comma-separated satellite prefixes")
-    parser.add_argument("--env", default="current", choices=["current", "nocell", "native"])
+    parser.add_argument("--env", default="current", choices=["current", "nocell", "native", "native54008"])
     parser.add_argument("--data-root", default=None, help="sandbox data root")
     args = parser.parse_args()
     data_paths.set_root(args.data_root)
