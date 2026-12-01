@@ -1,64 +1,25 @@
-2026-11-30 17:52:48,314 Starting daily2yearlyAOD.py.
-2026-11-30 17:52:48,317 Cleaned temp/ directory.
-2026-11-30 17:52:48,319 Output folder: S:\particulates\data_processing\data_test\T2000_A\MODIS_AOD\generated\yearly
-2026-11-30 17:52:48,319 Worker environment: nocell
-2026-11-30 17:52:48,319 Processing satellites T
-2026-11-30 17:52:48,319 Years: 2000
-2026-11-30 17:52:48,319 Run 1: submitting 1 satellite-years to pool.
-2026-11-30 17:53:26,232 [T2000] return code = 1
-2026-11-30 17:53:26,232 [T2000] stdout:
-17:52:50 Worker started (PID 11940) -- about to import arcpy
-17:52:56 arcpy imported successfully
-17:52:59 Scratch workspace: S:\particulates\data_processing\dofiles_la\dofiles\daily2yearlyAOD\temp\scratch_11940
-17:52:59 Calling CheckOutExtension('Spatial')...
-17:52:59 CheckOutExtension returned: CheckedOut
+2026-11-30 21:42:34,862 Starting daily2yearlyAOD.py.
+2026-11-30 21:42:34,870 Cleaned temp/ directory.
+2026-11-30 21:42:34,873 Output folder: S:\particulates\data_processing\data_test\T2000_C\MODIS_AOD\generated\yearly
+2026-11-30 21:42:34,874 Worker environment: native54008
+2026-11-30 21:42:34,874 Processing satellites T
+2026-11-30 21:42:34,874 Years: 2000
+2026-11-30 21:42:34,874 Run 1: submitting 1 satellite-years to pool.
+2026-11-30 21:53:07,339 [T2000] return code = 0
+2026-11-30 21:53:07,340 [T2000] stdout:
+21:42:37 Worker started (PID 17988) -- about to import arcpy
+21:42:42 arcpy imported successfully
+21:42:45 Scratch workspace: S:\particulates\data_processing\dofiles_la\dofiles\daily2yearlyAOD\temp\scratch_17988
+21:42:45 Calling CheckOutExtension('Spatial')...
+21:42:45 CheckOutExtension returned: CheckedOut
 year is 2000
 sat is Terra
-17:52:59 T2000: found 298 rasters
-17:53:00 T2000: starting CellStatistics
-17:53:00 T2000: environment nocell
-An error occured on line 117
-Unspecified error 
-[T2000] completed in 17.8s. success=False
+21:42:46 T2000: found 298 rasters
+21:42:46 T2000: starting CellStatistics
+21:42:46 T2000: environment native54008
+21:53:04 T2000: CellStatistics done, saved S:\particulates\data_processing\data_test\T2000_C\MODIS_AOD\generated\yearly/Terra2000avg.tif
+21:53:04 T2000: done
+[T2000] completed in 537.6s. success=True
 
-2026-11-30 17:53:26,233 [T2000] FAILED -- will retry.
-2026-11-30 17:53:26,233 Run 2: submitting 1 satellite-years to pool.
-2026-11-30 17:53:50,174 [T2000] return code = 1
-2026-11-30 17:53:50,174 [T2000] stdout:
-17:53:28 Worker started (PID 23672) -- about to import arcpy
-17:53:33 arcpy imported successfully
-17:53:34 Scratch workspace: S:\particulates\data_processing\dofiles_la\dofiles\daily2yearlyAOD\temp\scratch_23672
-17:53:34 Calling CheckOutExtension('Spatial')...
-17:53:34 CheckOutExtension returned: CheckedOut
-year is 2000
-sat is Terra
-17:53:34 T2000: found 298 rasters
-17:53:34 T2000: starting CellStatistics
-17:53:34 T2000: environment nocell
-An error occured on line 117
-Unspecified error 
-[T2000] completed in 14.6s. success=False
-
-2026-11-30 17:53:50,175 [T2000] FAILED -- will retry.
-2026-11-30 17:53:50,175 Run 3: submitting 1 satellite-years to pool.
-2026-11-30 17:54:14,723 [T2000] return code = 1
-2026-11-30 17:54:14,723 [T2000] stdout:
-17:53:52 Worker started (PID 23056) -- about to import arcpy
-17:53:57 arcpy imported successfully
-17:53:58 Scratch workspace: S:\particulates\data_processing\dofiles_la\dofiles\daily2yearlyAOD\temp\scratch_23056
-17:53:58 Calling CheckOutExtension('Spatial')...
-17:53:58 CheckOutExtension returned: CheckedOut
-year is 2000
-sat is Terra
-17:53:58 T2000: found 298 rasters
-17:53:58 T2000: starting CellStatistics
-17:53:58 T2000: environment nocell
-An error occured on line 117
-Unspecified error 
-[T2000] completed in 14.5s. success=False
-
-2026-11-30 17:54:14,723 [T2000] FAILED -- will retry.
-2026-11-30 17:54:14,723 MAX_RUNS (3) exceeded. Marking 1 remaining as fatal: T2000
-2026-11-30 17:54:14,723 FATAL: the following satellite-years did not complete: T2000
-2026-11-30 17:54:14,723 All satellite-years complete. Took 0.00625 minutes for 1 items.
-2026-11-30 17:54:14,723 Done with daily2yearlyAOD.py.
+2026-11-30 21:53:07,340 All satellite-years complete. Took 0.0033854166666666668 minutes for 1 items.
+2026-11-30 21:53:07,340 Done with daily2yearlyAOD.py.
