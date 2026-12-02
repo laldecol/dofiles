@@ -61,15 +61,15 @@ def try_mean(label, env, func, sample):
 
 sample = rasters[:3]
 wgs = dict(outputCoordinateSystem=WGS84, extent=EXTENT, geographicTransformations=None)
-try_mean("ia_current", dict(wgs, cellSize=CELLSIZE), arcpy.ia.CellStatistics, sample)
-try_mean("ia_nocell",  wgs,                            arcpy.ia.CellStatistics, sample)
-try_mean("ia_native",  dict(extent="MAXOF"),           arcpy.ia.CellStatistics, sample)
+# try_mean("ia_current", dict(wgs, cellSize=CELLSIZE), arcpy.ia.CellStatistics, sample)
+# try_mean("ia_nocell",  wgs,                            arcpy.ia.CellStatistics, sample)
+# try_mean("ia_native",  dict(extent="MAXOF"),           arcpy.ia.CellStatistics, sample)
 
 # %% 4. Same with the Spatial Analyst tool, and with explicit cell sizes
-try_mean("sa_nocell",  wgs,                        arcpy.sa.CellStatistics, sample)
-try_mean("sa_native",  dict(extent="MAXOF"),       arcpy.sa.CellStatistics, sample)
-try_mean("sa_nocell_minof", dict(wgs, cellSize="MINOF"), arcpy.sa.CellStatistics, sample)
-try_mean("sa_nocell_003",   dict(wgs, cellSize=0.03),    arcpy.sa.CellStatistics, sample)
+# try_mean("sa_nocell",  wgs,                        arcpy.sa.CellStatistics, sample)
+# try_mean("sa_native",  dict(extent="MAXOF"),       arcpy.sa.CellStatistics, sample)
+# try_mean("sa_nocell_minof", dict(wgs, cellSize="MINOF"), arcpy.sa.CellStatistics, sample)
+# try_mean("sa_nocell_003",   dict(wgs, cellSize=0.03),    arcpy.sa.CellStatistics, sample)
 
 # %% 5. If a variant works on 3 rasters, time it on 30, then run the full year
 # try_mean("sa_native_30", dict(extent="MAXOF"), arcpy.sa.CellStatistics, rasters[:30])
@@ -87,12 +87,16 @@ def try_mosaic(label, inputs, sr, cell, env):
         print(traceback.format_exc())
         print(arcpy.GetMessages())
 
+
 d0 = arcpy.Describe(sample[0])
 semi = ";".join(os.path.normpath(p) for p in sample)
-try_mosaic("mosaic_worker_v1", sample, None, None, dict(extent="MAXOF", cellSize="MINOF"))
-try_mosaic("mosaic_explicit", semi, d0.spatialReference, d0.meanCellWidth, {})
-try_mosaic("mosaic_explicit_list", sample, d0.spatialReference, d0.meanCellWidth, {})
-try_mosaic("mosaic_54008", semi, arcpy.SpatialReference(54008), d0.meanCellWidth, {})
+# gdb = arcpy.management.CreateFileGDB(OUT, "mosaic.gdb").getOutput(0)
+# arcpy.management.MosaicToNewRaster(semi, gdb, "m3", d0.spatialReference, "16_BIT_SIGNED", d0.meanCellWidth, 1, "MEAN", "FIRST")
+
+# try_mosaic("mosaic_worker_v1", sample, None, None, dict(extent="MAXOF", cellSize="MINOF"))
+# try_mosaic("mosaic_explicit", semi, d0.spatialReference, d0.meanCellWidth, {})
+# try_mosaic("mosaic_explicit_list", sample, d0.spatialReference, d0.meanCellWidth, {})
+# try_mosaic("mosaic_54008", semi, arcpy.SpatialReference(54008), d0.meanCellWidth, {})
 
 # %% 7. MosaicToNewRaster into a file geodatabase (this works where .tif fails)
 # Uses the same 3-day sample as cell 6. Set sample = rasters for the full year.
