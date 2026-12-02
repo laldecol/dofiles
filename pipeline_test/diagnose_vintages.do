@@ -69,7 +69,7 @@ foreach yo in 2000 2001 2005 2010 2015 {;
 	if _rc continue;
 	foreach yn of local new_terra {;
 		local yn = substr("`yn'", 6, 4);
-		* All years for 2000 (check 3); same year only for the others (check 2);
+		* All years for 2000 (check 3), same year only for the others (check 2);
 		if `yo' != 2000 & `yn' != `yo' continue;
 		quietly count if !missing(old_Terra`yo', new_Terra`yn');
 		if r(N) == 0 continue;
