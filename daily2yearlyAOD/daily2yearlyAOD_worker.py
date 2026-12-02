@@ -134,11 +134,16 @@ def aggregate(satyear, prod, envmode="current"):
             # exist in ArcGIS Pro, MosaicToNewRaster MEAN is the same mosaic.
             # Output on the daily grid: the dailies' own coordinate system and
             # 3 km cell, given explicitly. Inputs as one string, like the old code.
+            # MosaicToNewRaster fails writing a .tif here, so it writes to a file
+            # geodatabase in the worker's scratch folder and is copied to .tif.
             daily_sr = arcpy.Describe(rasters[0]).spatialReference
             cell = arcpy.Describe(rasters[0]).meanCellWidth
             inputs = ";".join(os.path.normpath(r) for r in rasters)
-            arcpy.management.MosaicToNewRaster(inputs, os.path.normpath(out_folder), raster_name, daily_sr,
+            gdb = arcpy.management.CreateFileGDB(_scratch, "mosaic_" + satyear + ".gdb").getOutput(0)
+            arcpy.management.MosaicToNewRaster(inputs, gdb, "mean_" + satyear, daily_sr,
                                                "16_BIT_SIGNED", cell, 1, "MEAN", "FIRST")
+            arcpy.management.CopyRaster(os.path.join(gdb, "mean_" + satyear), output_raster,
+                                        pixel_type="16_BIT_SIGNED")
             arcpy.DefineProjection_management(output_raster, sr)
         else:
             raise ValueError("Unknown environment: " + envmode)
