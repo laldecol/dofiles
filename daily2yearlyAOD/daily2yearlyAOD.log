@@ -1,25 +1,112 @@
-2026-11-30 21:42:34,862 Starting daily2yearlyAOD.py.
-2026-11-30 21:42:34,870 Cleaned temp/ directory.
-2026-11-30 21:42:34,873 Output folder: S:\particulates\data_processing\data_test\T2000_C\MODIS_AOD\generated\yearly
-2026-11-30 21:42:34,874 Worker environment: native54008
-2026-11-30 21:42:34,874 Processing satellites T
-2026-11-30 21:42:34,874 Years: 2000
-2026-11-30 21:42:34,874 Run 1: submitting 1 satellite-years to pool.
-2026-11-30 21:53:07,339 [T2000] return code = 0
-2026-11-30 21:53:07,340 [T2000] stdout:
-21:42:37 Worker started (PID 17988) -- about to import arcpy
-21:42:42 arcpy imported successfully
-21:42:45 Scratch workspace: S:\particulates\data_processing\dofiles_la\dofiles\daily2yearlyAOD\temp\scratch_17988
-21:42:45 Calling CheckOutExtension('Spatial')...
-21:42:45 CheckOutExtension returned: CheckedOut
+2026-12-01 19:48:43,015 Starting daily2yearlyAOD.py.
+2026-12-01 19:48:43,021 Cleaned temp/ directory.
+2026-12-01 19:48:43,022 Output folder: S:\particulates\data_processing\data_test\T2000_D\MODIS_AOD\generated\yearly
+2026-12-01 19:48:43,022 Worker environment: mosaic54008
+2026-12-01 19:48:43,022 Processing satellites T
+2026-12-01 19:48:43,022 Years: 2000
+2026-12-01 19:48:43,022 Run 1: submitting 1 satellite-years to pool.
+2026-12-01 19:50:04,430 [T2000] return code = 1
+2026-12-01 19:50:04,430 [T2000] stdout:
+19:48:45 Worker started (PID 24840) -- about to import arcpy
+19:48:50 arcpy imported successfully
+19:48:54 Scratch workspace: S:\particulates\data_processing\dofiles_la\dofiles\daily2yearlyAOD\temp\scratch_24840
+19:48:54 Calling CheckOutExtension('Spatial')...
+19:48:54 CheckOutExtension returned: CheckedOut
 year is 2000
 sat is Terra
-21:42:46 T2000: found 298 rasters
-21:42:46 T2000: starting CellStatistics
-21:42:46 T2000: environment native54008
-21:53:04 T2000: CellStatistics done, saved S:\particulates\data_processing\data_test\T2000_C\MODIS_AOD\generated\yearly/Terra2000avg.tif
-21:53:04 T2000: done
-[T2000] completed in 537.6s. success=True
+19:48:54 T2000: found 298 rasters
+19:48:55 T2000: starting CellStatistics
+19:48:55 T2000: environment mosaic54008
+An error occured on line 137
+Traceback (most recent call last):
+  File "S:\particulates\data_processing\dofiles_la\dofiles\daily2yearlyAOD\daily2yearlyAOD_worker.py", line 137, in aggregate
+    arcpy.management.MosaicToNewRaster(rasters, out_folder, raster_name, None,
+  File "c:\Program Files\ArcGIS\Pro\Resources\ArcPy\arcpy\management.py", line 20735, in MosaicToNewRaster
+    raise e
+  File "c:\Program Files\ArcGIS\Pro\Resources\ArcPy\arcpy\management.py", line 20732, in MosaicToNewRaster
+    retval = convertArcObjectToPythonObject(gp.MosaicToNewRaster_management(*gp_fixargs((input_rasters, output_location, raster_dataset_name_with_extension, coordinate_system_for_the_raster, pixel_type, cellsize, number_of_bands, mosaic_method, mosaic_colormap_mode), True)))
+  File "c:\Program Files\ArcGIS\Pro\Resources\ArcPy\arcpy\geoprocessing\_base.py", line 512, in <lambda>
+    return lambda *args: val(*gp_fixargs(args, True))
+arcgisscripting.ExecuteError: ERROR 000999: Failed to get raster. Please check if the input parameters is correct.
+Failed to execute (MosaicToNewRaster).
 
-2026-11-30 21:53:07,340 All satellite-years complete. Took 0.0033854166666666668 minutes for 1 items.
-2026-11-30 21:53:07,340 Done with daily2yearlyAOD.py.
+
+Start Time: Tuesday, December 1, 2026 7:49:47 PM
+ERROR 000999: Failed to get raster. Please check if the input parameters is correct.
+Failed to execute (MosaicToNewRaster).
+Failed at Tuesday, December 1, 2026 7:50:02 PM (Elapsed Time: 14.57 seconds)
+[T2000] completed in 30.8s. success=False
+
+2026-12-01 19:50:04,430 [T2000] FAILED -- will retry.
+2026-12-01 19:50:04,430 Run 2: submitting 1 satellite-years to pool.
+2026-12-01 19:50:36,022 [T2000] return code = 1
+2026-12-01 19:50:36,022 [T2000] stdout:
+19:50:06 Worker started (PID 37932) -- about to import arcpy
+19:50:11 arcpy imported successfully
+19:50:11 Scratch workspace: S:\particulates\data_processing\dofiles_la\dofiles\daily2yearlyAOD\temp\scratch_37932
+19:50:11 Calling CheckOutExtension('Spatial')...
+19:50:11 CheckOutExtension returned: CheckedOut
+year is 2000
+sat is Terra
+19:50:11 T2000: found 298 rasters
+19:50:11 T2000: starting CellStatistics
+19:50:11 T2000: environment mosaic54008
+An error occured on line 137
+Traceback (most recent call last):
+  File "S:\particulates\data_processing\dofiles_la\dofiles\daily2yearlyAOD\daily2yearlyAOD_worker.py", line 137, in aggregate
+    arcpy.management.MosaicToNewRaster(rasters, out_folder, raster_name, None,
+  File "c:\Program Files\ArcGIS\Pro\Resources\ArcPy\arcpy\management.py", line 20735, in MosaicToNewRaster
+    raise e
+  File "c:\Program Files\ArcGIS\Pro\Resources\ArcPy\arcpy\management.py", line 20732, in MosaicToNewRaster
+    retval = convertArcObjectToPythonObject(gp.MosaicToNewRaster_management(*gp_fixargs((input_rasters, output_location, raster_dataset_name_with_extension, coordinate_system_for_the_raster, pixel_type, cellsize, number_of_bands, mosaic_method, mosaic_colormap_mode), True)))
+  File "c:\Program Files\ArcGIS\Pro\Resources\ArcPy\arcpy\geoprocessing\_base.py", line 512, in <lambda>
+    return lambda *args: val(*gp_fixargs(args, True))
+arcgisscripting.ExecuteError: ERROR 000999: Failed to get raster. Please check if the input parameters is correct.
+Failed to execute (MosaicToNewRaster).
+
+
+Start Time: Tuesday, December 1, 2026 7:50:21 PM
+ERROR 000999: Failed to get raster. Please check if the input parameters is correct.
+Failed to execute (MosaicToNewRaster).
+Failed at Tuesday, December 1, 2026 7:50:34 PM (Elapsed Time: 13.28 seconds)
+[T2000] completed in 21.6s. success=False
+
+2026-12-01 19:50:36,023 [T2000] FAILED -- will retry.
+2026-12-01 19:50:36,023 Run 3: submitting 1 satellite-years to pool.
+2026-12-01 19:51:07,727 [T2000] return code = 1
+2026-12-01 19:51:07,727 [T2000] stdout:
+19:50:37 Worker started (PID 19660) -- about to import arcpy
+19:50:42 arcpy imported successfully
+19:50:43 Scratch workspace: S:\particulates\data_processing\dofiles_la\dofiles\daily2yearlyAOD\temp\scratch_19660
+19:50:43 Calling CheckOutExtension('Spatial')...
+19:50:43 CheckOutExtension returned: CheckedOut
+year is 2000
+sat is Terra
+19:50:43 T2000: found 298 rasters
+19:50:43 T2000: starting CellStatistics
+19:50:43 T2000: environment mosaic54008
+An error occured on line 137
+Traceback (most recent call last):
+  File "S:\particulates\data_processing\dofiles_la\dofiles\daily2yearlyAOD\daily2yearlyAOD_worker.py", line 137, in aggregate
+    arcpy.management.MosaicToNewRaster(rasters, out_folder, raster_name, None,
+  File "c:\Program Files\ArcGIS\Pro\Resources\ArcPy\arcpy\management.py", line 20735, in MosaicToNewRaster
+    raise e
+  File "c:\Program Files\ArcGIS\Pro\Resources\ArcPy\arcpy\management.py", line 20732, in MosaicToNewRaster
+    retval = convertArcObjectToPythonObject(gp.MosaicToNewRaster_management(*gp_fixargs((input_rasters, output_location, raster_dataset_name_with_extension, coordinate_system_for_the_raster, pixel_type, cellsize, number_of_bands, mosaic_method, mosaic_colormap_mode), True)))
+  File "c:\Program Files\ArcGIS\Pro\Resources\ArcPy\arcpy\geoprocessing\_base.py", line 512, in <lambda>
+    return lambda *args: val(*gp_fixargs(args, True))
+arcgisscripting.ExecuteError: ERROR 000999: Failed to get raster. Please check if the input parameters is correct.
+Failed to execute (MosaicToNewRaster).
+
+
+Start Time: Tuesday, December 1, 2026 7:50:52 PM
+ERROR 000999: Failed to get raster. Please check if the input parameters is correct.
+Failed to execute (MosaicToNewRaster).
+Failed at Tuesday, December 1, 2026 7:51:06 PM (Elapsed Time: 13.41 seconds)
+[T2000] completed in 22.0s. success=False
+
+2026-12-01 19:51:07,728 [T2000] FAILED -- will retry.
+2026-12-01 19:51:07,728 MAX_RUNS (3) exceeded. Marking 1 remaining as fatal: T2000
+2026-12-01 19:51:07,728 FATAL: the following satellite-years did not complete: T2000
+2026-12-01 19:51:07,728 All satellite-years complete. Took 0.005729166666666666 minutes for 1 items.
+2026-12-01 19:51:07,728 Done with daily2yearlyAOD.py.
