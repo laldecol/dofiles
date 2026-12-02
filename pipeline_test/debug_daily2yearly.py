@@ -73,3 +73,24 @@ try_mean("sa_nocell_003",   dict(wgs, cellSize=0.03),    arcpy.sa.CellStatistics
 
 # %% 5. If a variant works on 3 rasters, time it on 30, then run the full year
 # try_mean("sa_native_30", dict(extent="MAXOF"), arcpy.sa.CellStatistics, rasters[:30])
+
+# %% 6. Variant D: MosaicToNewRaster MEAN on 3 rasters, several ways of calling it
+def try_mosaic(label, inputs, sr, cell, env):
+    try:
+        with arcpy.EnvManager(**env):
+            arcpy.management.MosaicToNewRaster(inputs, OUT, label + ".tif", sr,
+                                               "16_BIT_SIGNED", cell, 1, "MEAN", "FIRST")
+        r = arcpy.Raster(os.path.join(OUT, label + ".tif"))
+        print("OK  ", label, r.spatialReference.name, r.meanCellWidth, r.width, "x", r.height)
+    except Exception:
+        print("FAIL", label)
+        print(traceback.format_exc())
+        print(arcpy.GetMessages())
+
+d0 = arcpy.Describe(sample[0])
+semi = ";".join(os.path.normpath(p) for p in sample)
+try_mosaic("mosaic_worker_v1", sample, None, None, dict(extent="MAXOF", cellSize="MINOF"))
+try_mosaic("mosaic_explicit", semi, d0.spatialReference, d0.meanCellWidth, {})
+try_mosaic("mosaic_explicit_list", sample, d0.spatialReference, d0.meanCellWidth, {})
+try_mosaic("mosaic_54008", semi, arcpy.SpatialReference(54008), d0.meanCellWidth, {})
+

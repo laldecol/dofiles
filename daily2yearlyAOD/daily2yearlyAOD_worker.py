@@ -132,10 +132,13 @@ def aggregate(satyear, prod, envmode="current"):
             # Old code: raster catalog + RasterCatalogToRasterDataset MEAN,
             # 16_BIT_SIGNED, then DefineProjection 54008. Raster catalogs don't
             # exist in ArcGIS Pro, MosaicToNewRaster MEAN is the same mosaic.
-            # No output coordinate system, so the mean stays on the daily grid.
-            with arcpy.EnvManager(outputCoordinateSystem=None, extent="MAXOF", cellSize="MINOF"):
-                arcpy.management.MosaicToNewRaster(rasters, out_folder, raster_name, None,
-                                                   "16_BIT_SIGNED", None, 1, "MEAN", "FIRST")
+            # Output on the daily grid: the dailies' own coordinate system and
+            # 3 km cell, given explicitly. Inputs as one string, like the old code.
+            daily_sr = arcpy.Describe(rasters[0]).spatialReference
+            cell = arcpy.Describe(rasters[0]).meanCellWidth
+            inputs = ";".join(os.path.normpath(r) for r in rasters)
+            arcpy.management.MosaicToNewRaster(inputs, os.path.normpath(out_folder), raster_name, daily_sr,
+                                               "16_BIT_SIGNED", cell, 1, "MEAN", "FIRST")
             arcpy.DefineProjection_management(output_raster, sr)
         else:
             raise ValueError("Unknown environment: " + envmode)
