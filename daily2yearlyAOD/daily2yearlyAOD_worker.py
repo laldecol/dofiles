@@ -9,8 +9,9 @@
 #   (dofiles#47): current = WGS84 + extent + ubergrid cellSize; nocell = same
 #   with a 0.025 degree cell instead of the ubergrid cell; native = mean on the
 #   daily rasters' own sinusoidal grid; native54008 = native, then labelled
-#   World Sinusoidal (54008) as the old code did. Output goes to the data root
-#   set by the orchestrator.
+#   World Sinusoidal (54008) as the old code did. mosaic54008 = the old code's
+#   method in ArcGIS Pro: MosaicToNewRaster MEAN, 16_BIT_SIGNED, native 3 km
+#   grid, labelled 54008. Output goes to the data root set by the orchestrator.
 # ---------------------------------------------------------------------------
 
 import datetime, glob, os, shutil, sys, time, traceback
@@ -127,6 +128,15 @@ def aggregate(satyear, prod, envmode="current"):
             # ellipsoid), while the daily rasters use the MODIS sphere.
             if envmode == "native54008":
                 arcpy.DefineProjection_management(output_raster, sr)
+        elif envmode == "mosaic54008":
+            # Old code: raster catalog + RasterCatalogToRasterDataset MEAN,
+            # 16_BIT_SIGNED, then DefineProjection 54008. Raster catalogs don't
+            # exist in ArcGIS Pro, MosaicToNewRaster MEAN is the same mosaic.
+            # No output coordinate system, so the mean stays on the daily grid.
+            with arcpy.EnvManager(outputCoordinateSystem=None, extent="MAXOF", cellSize="MINOF"):
+                arcpy.management.MosaicToNewRaster(rasters, out_folder, raster_name, None,
+                                                   "16_BIT_SIGNED", None, 1, "MEAN", "FIRST")
+            arcpy.DefineProjection_management(output_raster, sr)
         else:
             raise ValueError("Unknown environment: " + envmode)
         _wlog("%s: CellStatistics done, saved %s" % (satyear, output_raster))

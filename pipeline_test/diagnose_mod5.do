@@ -10,7 +10,7 @@ clear all;
 set more off;
 
 local year     2000;
-local variants base A B C;
+local variants base A B C D;
 local root     "S:/particulates/data_processing/data_test";
 local oldmod5  "S:/particulates/data_processing/data/dtas_backup_aug26/analyze_me_land_mod5.dta";
 local prodfile "S:/particulates/data_processing/data/dtas/analyze_me.dta";

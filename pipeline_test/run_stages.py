@@ -57,7 +57,7 @@ def main():
     parser.add_argument("--data-root", required=True)
     parser.add_argument("--years", default="2000", help="e.g. 2000 or 2000-2003")
     parser.add_argument("--sat", default="Terra")
-    parser.add_argument("--env", default="current", choices=["current", "nocell", "native", "native54008"])
+    parser.add_argument("--env", default="current", choices=["current", "nocell", "native", "native54008", "mosaic54008"])
     parser.add_argument("--inspect", action="store_true")
     args = parser.parse_args()
 
