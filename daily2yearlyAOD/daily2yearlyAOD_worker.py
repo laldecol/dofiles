@@ -12,6 +12,7 @@
 #   World Sinusoidal (54008) as the old code did. mosaic54008 = the old code's
 #   method in ArcGIS Pro: MosaicToNewRaster MEAN, 16_BIT_SIGNED, native 3 km
 #   grid, labelled 54008. Output goes to the data root set by the orchestrator.
+# 2026-12-12: mosaic54008 sets NoData 32767 on the .tif and logs the mosaic grid.
 # ---------------------------------------------------------------------------
 
 import datetime, glob, os, shutil, sys, time, traceback
@@ -142,7 +143,13 @@ def aggregate(satyear, prod, envmode="current"):
             gdb = arcpy.management.CreateFileGDB(_scratch, "mosaic_" + satyear + ".gdb").getOutput(0)
             arcpy.management.MosaicToNewRaster(inputs, gdb, "mean_" + satyear, daily_sr,
                                                "16_BIT_SIGNED", cell, 1, "MEAN", "FIRST")
-            arcpy.management.CopyRaster(os.path.join(gdb, "mean_" + satyear), output_raster,
+            mosaic = arcpy.Raster(os.path.join(gdb, "mean_" + satyear))
+            e = mosaic.extent
+            _wlog("%s: mosaic grid %d x %d, extent %.0f %.0f %.0f %.0f" % (
+                satyear, mosaic.width, mosaic.height, e.XMin, e.YMin, e.XMax, e.YMax))
+            # The geodatabase masks empty cells and has no NoData value, so the
+            # .tif gets the dailies' NoData value (32767) explicitly.
+            arcpy.management.CopyRaster(mosaic, output_raster, nodata_value="32767",
                                         pixel_type="16_BIT_SIGNED")
             arcpy.DefineProjection_management(output_raster, sr)
         else:

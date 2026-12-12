@@ -94,3 +94,20 @@ try_mosaic("mosaic_explicit", semi, d0.spatialReference, d0.meanCellWidth, {})
 try_mosaic("mosaic_explicit_list", sample, d0.spatialReference, d0.meanCellWidth, {})
 try_mosaic("mosaic_54008", semi, arcpy.SpatialReference(54008), d0.meanCellWidth, {})
 
+# %% 7. MosaicToNewRaster into a file geodatabase (this works where .tif fails)
+# Uses the same 3-day sample as cell 6. Set sample = rasters for the full year.
+gdb = os.path.join(OUT, "mosaic.gdb")
+if not arcpy.Exists(gdb):
+    arcpy.management.CreateFileGDB(OUT, "mosaic.gdb")
+try:
+    arcpy.management.MosaicToNewRaster(";".join(os.path.normpath(p) for p in sample), gdb, "m3",
+                                       d0.spatialReference, "16_BIT_SIGNED", d0.meanCellWidth, 1, "MEAN", "FIRST")
+    r = arcpy.Raster(os.path.join(gdb, "m3"))
+    print("OK m3", r.spatialReference.name, r.meanCellWidth, r.width, "x", r.height, r.pixelType, r.noDataValue)
+    print("extent", r.extent.XMin, r.extent.YMin, r.extent.XMax, r.extent.YMax)
+    arcpy.management.CalculateStatistics(os.path.join(gdb, "m3"))
+    r = arcpy.Raster(os.path.join(gdb, "m3"))
+    print(r.minimum, r.maximum, r.mean)
+except Exception:
+    print(traceback.format_exc())
+    print(arcpy.GetMessages())
