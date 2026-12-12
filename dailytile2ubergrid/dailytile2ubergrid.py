@@ -23,7 +23,7 @@
 #     backslash before "data" (e.g. "..\\..\\..data\\" instead of
 #     "..\\..\\..\\data\\").
 #   - Retry logic added (MAX_RUNS attempts before marking tile as fatal).
-#   - Per-worker scratch workspace in temp/scratch_<pid>/.
+#   - Per-worker scratch workspace in <data root>/temp/dailytile2ubergrid/scratch_<pid>/.
 #   - Python 2 -> 3 syntax throughout (print, time.process_time,
 #     pool.close(), pool.join()).
 # Previous version saved in _old/dailytile2ubergrid.py.
@@ -42,6 +42,9 @@
 import glob, logging, os, shutil, subprocess, sys, time
 from functools import partial
 from multiprocessing import Pool
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mylibrary"))
+import data_paths
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -177,10 +180,10 @@ if __name__ == '__main__':
 
     # Clean temp/ to remove stale worker logs and scratch dirs from prior runs.
     # Workers recreate temp/ themselves when they start.
-    temp_dir = os.path.join(SCRIPT_DIR, "temp")
+    temp_dir = data_paths.temp_dir("dailytile2ubergrid")  # <data root>/temp/dailytile2ubergrid, outside the repo
     shutil.rmtree(temp_dir, ignore_errors=True)
     os.makedirs(temp_dir, exist_ok=True)
-    logging.info('Cleaned temp/ directory.')
+    logging.info('Cleaned temp folder %s', temp_dir)
 
     # Ensure the global mosaic output folder (1k/) exists.
     out_1k = os.path.abspath(os.path.join(

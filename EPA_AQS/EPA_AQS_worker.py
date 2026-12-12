@@ -22,8 +22,10 @@ import csv, datetime, os, sys, time
 
 # Write a per-worker log before importing arcpy.
 _pid = os.getpid()
-os.makedirs("temp", exist_ok=True)
-_logpath = "temp/worker_%d.log" % _pid
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mylibrary"))
+import data_paths
+_temp = data_paths.temp_dir("EPA_AQS")  # outside the repo
+_logpath = os.path.join(_temp, "worker_%d.log" % _pid)
 
 def _wlog(msg):
     line = datetime.datetime.now().strftime("%H:%M:%S") + " " + msg
@@ -38,7 +40,7 @@ import arcpy
 _wlog("arcpy imported successfully")
 
 # Give each worker its own scratch workspace.
-_scratch = os.path.abspath("temp/scratch_%d" % _pid)
+_scratch = os.path.join(_temp, "scratch_%d" % _pid)
 os.makedirs(_scratch, exist_ok=True)
 arcpy.env.scratchWorkspace = _scratch
 arcpy.env.workspace        = _scratch

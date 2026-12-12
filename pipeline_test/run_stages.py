@@ -31,7 +31,7 @@ def run(script_dir, script, args, root):
     logdir = os.path.join(root, "logs")
     os.makedirs(logdir, exist_ok=True)
     for log in glob.glob(os.path.join(DOFILES, script_dir, "*.log")) + \
-               glob.glob(os.path.join(DOFILES, script_dir, "temp", "worker_*.log")):
+               glob.glob(os.path.join(root, "temp", script_dir, "worker_*.log")):
         shutil.copy(log, logdir)
     if rc != 0:
         raise RuntimeError("%s returned %d" % (script, rc))

@@ -15,6 +15,9 @@
 import logging, os, re, shutil, subprocess, sys, time
 from multiprocessing import Pool
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mylibrary"))
+import data_paths
+
 PROPY_BAT     = r"C:\Program Files\ArcGIS\Pro\bin\Python\scripts\propy.bat"
 WORKER_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                              "van_donkelar_worker.py")
@@ -66,10 +69,10 @@ if __name__ == '__main__':
     logging.info('Starting van_donkelar.py.')
 
     # Clean temp/ from prior runs; recreate it.
-    _temp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "temp")
+    _temp = data_paths.temp_dir("van_donkelar")  # <data root>/temp/van_donkelar, outside the repo
     shutil.rmtree(_temp, ignore_errors=True)
     os.makedirs(_temp, exist_ok=True)
-    logging.info('Cleaned temp/ directory.')
+    logging.info('Cleaned temp folder %s', _temp)
 
     source_dir    = "../../../data/VanDonkelar_annual/source"
     generated_dir = "../../../data/VanDonkelar_annual/generated"

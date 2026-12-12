@@ -23,8 +23,8 @@ import data_paths
 # Per-worker log written before arcpy import so we can tell whether the process
 # started but hung at DLL loading versus never started at all.
 _pid = os.getpid()
-os.makedirs("temp", exist_ok=True)
-_logpath = "temp/worker_%d.log" % _pid
+_temp = data_paths.temp_dir("daily2yearlyAOD")  # outside the repo
+_logpath = os.path.join(_temp, "worker_%d.log" % _pid)
 
 def _wlog(msg):
     line = datetime.datetime.now().strftime("%H:%M:%S") + " " + msg
@@ -41,9 +41,9 @@ from arcpy.sa import *
 _wlog("arcpy imported successfully")
 
 # Give each worker its own scratch workspace to prevent lock contention when
-# multiple workers run concurrently. Placed in temp/ alongside this script,
-# not in the OS temp directory.
-_scratch = os.path.abspath("temp/scratch_%d" % _pid)
+# multiple workers run concurrently. Placed in <data root>/temp/daily2yearlyAOD,
+# outside the repo and not in the OS temp directory.
+_scratch = os.path.join(_temp, "scratch_%d" % _pid)
 os.makedirs(_scratch, exist_ok=True)
 arcpy.env.scratchWorkspace = _scratch
 arcpy.env.workspace = _scratch

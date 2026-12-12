@@ -16,6 +16,9 @@
 import logging, os, re, shutil, subprocess, sys, time, zipfile
 from multiprocessing import Pool
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mylibrary"))
+import data_paths
+
 PROPY_BAT     = r"C:\Program Files\ArcGIS\Pro\bin\Python\scripts\propy.bat"
 WORKER_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                              "EPA_AQS_worker.py")
@@ -67,10 +70,10 @@ if __name__ == '__main__':
     script_dir = os.path.dirname(os.path.abspath(__file__))
 
     # Clean temp/ from prior runs; recreate it.
-    _temp = os.path.join(script_dir, "temp")
+    _temp = data_paths.temp_dir("EPA_AQS")  # <data root>/temp/EPA_AQS, outside the repo
     shutil.rmtree(_temp, ignore_errors=True)
     os.makedirs(_temp, exist_ok=True)
-    logging.info('Cleaned temp/ directory.')
+    logging.info('Cleaned temp folder %s', _temp)
 
     source_dir    = "../../../data/EPA_AQS/source"
     generated_dir = "../../../data/EPA_AQS/generated"
