@@ -27,8 +27,10 @@ import datetime, glob, os, shutil, sys, time
 # at DLL loading vs. a hang that happens later during processing.
 # ---------------------------------------------------------------------------
 _pid = os.getpid()
-os.makedirs("temp", exist_ok=True)
-_logpath = "temp/worker_%d.log" % _pid
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mylibrary"))
+import data_paths
+_temp = data_paths.temp_dir("dailytile2ubergrid")  # outside the repo
+_logpath = os.path.join(_temp, "worker_%d.log" % _pid)
 
 
 def _wlog(msg):
@@ -51,7 +53,7 @@ _wlog("arcpy imported successfully")
 # Per-worker scratch workspace -- each worker gets its own directory so
 # concurrent Pool workers do not contend for the same file locks.
 # ---------------------------------------------------------------------------
-_scratch = os.path.abspath("temp/scratch_%d" % _pid)
+_scratch = os.path.join(_temp, "scratch_%d" % _pid)
 os.makedirs(_scratch, exist_ok=True)
 
 arcpy.env.scratchWorkspace = _scratch

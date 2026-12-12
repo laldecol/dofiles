@@ -60,3 +60,14 @@ def resolve(path):
         p = p[len(_PREFIX):].lstrip(os.sep)
     root = PROD_DATA if "source" in p.split(os.sep) else data_root()
     return os.path.join(root, p)
+
+
+def temp_dir(stage):
+    """Folder for a stage's worker logs and scratch files: <data root>/temp/<stage>.
+
+    Keeps temporary files out of the dofiles repo. In a sandbox run this is
+    inside the sandbox, otherwise inside the production data folder.
+    """
+    d = os.path.join(data_root(), "temp", stage)
+    os.makedirs(d, exist_ok=True)
+    return d

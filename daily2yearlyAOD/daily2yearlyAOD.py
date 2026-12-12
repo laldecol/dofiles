@@ -85,10 +85,10 @@ if __name__ == '__main__':
 
     # Clean temp/ to remove stale worker logs and scratch dirs from prior runs.
     # Workers recreate temp/ themselves when they start.
-    _temp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "temp")
+    _temp = data_paths.temp_dir("daily2yearlyAOD")  # <data root>/temp/daily2yearlyAOD, outside the repo
     shutil.rmtree(_temp, ignore_errors=True)
     os.makedirs(_temp, exist_ok=True)
-    logging.info('Cleaned temp/ directory.')
+    logging.info('Cleaned temp folder %s', _temp)
 
     # Declare start and end year.
     startyear = 2000

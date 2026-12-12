@@ -19,6 +19,9 @@
 import logging, os, shutil, subprocess, sys, time
 from multiprocessing import Pool
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mylibrary"))
+import data_paths
+
 # Path to propy.bat (ArcGIS Pro Python launcher) and the worker script.
 PROPY_BAT = r"C:\Program Files\ArcGIS\Pro\bin\Python\scripts\propy.bat"
 WORKER_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -66,10 +69,10 @@ if __name__ == '__main__':
     logging.info('Starting monthly2yearly.py.')
 
     # Clean temp/ to remove stale worker logs and scratch dirs from prior runs.
-    _temp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "temp")
+    _temp = data_paths.temp_dir("monthly2yearly")  # <data root>/temp/monthly2yearly, outside the repo
     shutil.rmtree(_temp, ignore_errors=True)
     os.makedirs(_temp, exist_ok=True)
-    logging.info('Cleaned temp/ directory.')
+    logging.info('Cleaned temp folder %s', _temp)
 
     # Set up input and output directories.
     out_folder_cru = "../../../data/CRU/generated/yearly"

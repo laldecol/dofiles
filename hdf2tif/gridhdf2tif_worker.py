@@ -24,8 +24,10 @@ import datetime, os, sys, time
 # worker hung at DLL loading vs. never started at all.
 # ---------------------------------------------------------------------------
 _pid = os.getpid()
-os.makedirs("temp", exist_ok=True)
-_logpath = "temp/worker_%d.log" % _pid
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mylibrary"))
+import data_paths
+_temp = data_paths.temp_dir("gridhdf2tif")  # outside the repo
+_logpath = os.path.join(_temp, "worker_%d.log" % _pid)
 
 
 def _wlog(msg):
@@ -47,7 +49,7 @@ _wlog("arcpy imported successfully")
 # Per-worker scratch workspace -- each worker gets its own directory to
 # prevent file-lock contention when workers run concurrently.
 # ---------------------------------------------------------------------------
-_scratch = os.path.abspath("temp/scratch_%d" % _pid)
+_scratch = os.path.join(_temp, "scratch_%d" % _pid)
 os.makedirs(_scratch, exist_ok=True)
 
 arcpy.env.scratchWorkspace  = _scratch

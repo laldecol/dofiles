@@ -26,6 +26,9 @@ import glob, logging, os, shutil, subprocess, sys, time
 from functools import partial
 from multiprocessing import Pool
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mylibrary"))
+import data_paths
+
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
@@ -104,10 +107,10 @@ if __name__ == '__main__':
 
     # Clean temp/ so worker logs and scratch dirs from prior runs do not confuse
     # diagnosis. Workers recreate temp/ themselves on startup.
-    temp_dir = os.path.join(SCRIPT_DIR, "temp")
+    temp_dir = data_paths.temp_dir("gridhdf2tif")  # <data root>/temp/gridhdf2tif, outside the repo
     shutil.rmtree(temp_dir, ignore_errors=True)
     os.makedirs(temp_dir, exist_ok=True)
-    logging.info('Cleaned temp/ directory.')
+    logging.info('Cleaned temp folder %s', temp_dir)
 
     years = [str(y) for y in range(START_YEAR, END_YEAR + 1)]
     t0 = time.process_time()
