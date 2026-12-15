@@ -115,3 +115,22 @@ try:
 except Exception:
     print(traceback.format_exc())
     print(arcpy.GetMessages())
+
+# %% 8. How does mosaic time grow with the number of days?
+# The full-year mosaic ran for over a day. Time 3, 10 and 30 days and watch
+# the trend: roughly linear means about (298/30) x the 30-day time for the year,
+# much faster growth means the mosaic itself is the problem.
+import time
+for n in (3, 10, 30):
+    name = "m_%d" % n
+    t = time.time()
+    try:
+        arcpy.management.MosaicToNewRaster(";".join(os.path.normpath(p) for p in rasters[:n]), gdb, name,
+                                           d0.spatialReference, "16_BIT_SIGNED", d0.meanCellWidth, 1, "MEAN", "FIRST")
+        r = arcpy.Raster(os.path.join(gdb, name))
+        print(n, "days: %.0f s," % (time.time() - t), r.width, "x", r.height)
+    except Exception:
+        print(n, "days: FAILED after %.0f s" % (time.time() - t))
+        print(arcpy.GetMessages())
+        break
+
