@@ -1,5 +1,5 @@
-2026-11-30 21:54:01,367 Starting raster2list.py.
-2026-11-30 21:54:01,368 Starting process...
-2026-11-30 21:54:47,832 Raster S:\particulates\data_processing\data_test\T2000_C\MODIS_AOD\generated\yearly\ubergrid\Terra2000avg.tif done, took 0.44296875 minutes
-2026-11-30 21:54:47,833 Processed 1 rasters in 0.44296875 minutes
-2026-11-30 21:54:47,835 Done with raster2list.py.
+2026-12-14 03:27:06,112 Starting raster2list.py.
+2026-12-14 03:27:06,112 Starting process...
+2026-12-14 03:27:32,676 Raster S:\particulates\data_processing\data_test\T2000_D\MODIS_AOD\generated\yearly\ubergrid\Terra2000avg.tif done, took 0.2796875 minutes
+2026-12-14 03:27:32,676 Processed 1 rasters in 0.2796875 minutes
+2026-12-14 03:27:32,676 Done with raster2list.py.

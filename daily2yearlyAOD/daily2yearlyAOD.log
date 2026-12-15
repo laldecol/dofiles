@@ -1,7 +1,14 @@
-2026-12-02 18:44:19,108 Starting daily2yearlyAOD.py.
-2026-12-02 18:44:19,120 Cleaned temp/ directory.
-2026-12-02 18:44:19,121 Output folder: S:\particulates\data_processing\data_test\T2000_D\MODIS_AOD\generated\yearly
-2026-12-02 18:44:19,121 Worker environment: mosaic54008
-2026-12-02 18:44:19,122 Processing satellites T
-2026-12-02 18:44:19,122 Years: 2000
-2026-12-02 18:44:19,122 Run 1: submitting 1 satellite-years to pool.
+2026-12-12 11:56:55,133 Starting daily2yearlyAOD.py.
+2026-12-12 11:56:55,137 Cleaned temp folder S:\particulates\data_processing\data_test\T2000_D\temp\daily2yearlyAOD
+2026-12-12 11:56:55,138 Output folder: S:\particulates\data_processing\data_test\T2000_D\MODIS_AOD\generated\yearly
+2026-12-12 11:56:55,138 Worker environment: mosaic54008
+2026-12-12 11:56:55,138 Processing satellites T
+2026-12-12 11:56:55,138 Years: 2000
+2026-12-12 11:56:55,139 Run 1: submitting 1 satellite-years to pool.
+2026-12-14 03:26:11,514 [T2000] return code = 998
+2026-12-14 03:26:11,514 [T2000] stderr:
+TIMEOUT: worker exceeded 7200s
+2026-12-14 03:26:11,514 [T2000] TIMEOUT -- marking as fatal, will not retry.
+2026-12-14 03:26:11,529 FATAL: the following satellite-years did not complete: T2000
+2026-12-14 03:26:11,529 All satellite-years complete. Took 0.0036458333333333334 minutes for 1 items.
+2026-12-14 03:26:11,529 Done with daily2yearlyAOD.py.
