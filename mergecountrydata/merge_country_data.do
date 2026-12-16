@@ -46,7 +46,7 @@ assert missing(uber_code)==0;
 fmerge m:1 country using "..\\..\\..\\data\World_Bank\generated\urbanshare.dta", keep(match master) nogen;
 assert missing(uber_code)==0;
 
-merge m:1 gpw_v4_national_identifier_gri using "../../../data/IEA/generated/energy_use/country_level.dta", nogen update replace;
+merge m:1 gpw_v4_national_identifier_gri using "../../../data/IEA/generated/energy_use/country_level.dta", nogen keepusing(IEA_*);
 drop if uber_code==.;
 
 fmerge m:1 country  using "../../../data/IIASA/generated/country/activity_emissions.dta", keep(match master) nogen;
