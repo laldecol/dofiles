@@ -147,6 +147,9 @@ set tracedepth 1;
 
 *4. Reshape to country year and merge into analyze_me;
 
+	*Country totals use the nine basic sectors, as in the old data. Plant inputs are already in Transformation, outputs are not fuel use;
+	drop if strpos(sector_,"Transformation Inputs")>0 | strpos(sector_,"Electricity Output")>0 | sector_=="Heat Output";
+
 	collapse (sum) energy_consumption, by(fuel_group time country);
 
 	replace fuel_group="Oil_Shale" if fuel_group=="Oil Shale";
