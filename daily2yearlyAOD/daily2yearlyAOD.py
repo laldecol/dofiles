@@ -47,18 +47,25 @@ def run_satyear_via_propy(prod, envmode, satyear):
         env.pop("PYTHONHOME", None)
         env["PYTHONNOUSERSITE"] = "1"
         env["PYTHONUNBUFFERED"] = "1"
-        p = subprocess.run(
+        p = subprocess.Popen(
             cmd,
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
             cwd=script_dir,
             env=env,
-            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
-            timeout=WORKER_TIMEOUT
+            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP
         )
-        return [p.returncode, satyear, p.stdout, p.stderr]
-    except subprocess.TimeoutExpired:
-        return [998, satyear, "", "TIMEOUT: worker exceeded %ds" % WORKER_TIMEOUT]
+        try:
+            out, err = p.communicate(timeout=WORKER_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            # Killing propy.bat alone leaves the Python worker running, and
+            # the pipes stay open until it ends. Kill the whole process tree.
+            subprocess.call(["taskkill", "/F", "/T", "/PID", str(p.pid)],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            p.communicate()
+            return [998, satyear, "", "TIMEOUT: worker exceeded %ds" % WORKER_TIMEOUT]
+        return [p.returncode, satyear, out, err]
     except Exception as e:
         return [999, satyear, "", "Exception launching subprocess: %r" % e]
 

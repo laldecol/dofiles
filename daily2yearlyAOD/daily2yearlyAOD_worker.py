@@ -13,12 +13,18 @@
 #   method in ArcGIS Pro: MosaicToNewRaster MEAN, 16_BIT_SIGNED, native 3 km
 #   grid, labelled 54008. Output goes to the data root set by the orchestrator.
 # 2026-12-12: mosaic54008 sets NoData 32767 on the .tif and logs the mosaic grid.
+# 2026-12-15: timed log line for each mosaic step, --data-root and --max-days
+#   for running the worker directly (VS Code) on a few days.
 # ---------------------------------------------------------------------------
 
 import datetime, glob, os, shutil, sys, time, traceback
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mylibrary"))
 import data_paths
+
+# A sandbox root given on the command line must be set before temp_dir() below.
+if "--data-root" in sys.argv:
+    data_paths.set_root(sys.argv[sys.argv.index("--data-root") + 1])
 
 # Per-worker log written before arcpy import so we can tell whether the process
 # started but hung at DLL loading versus never started at all.
@@ -31,6 +37,14 @@ def _wlog(msg):
     print(line, flush=True)
     with open(_logpath, "a") as f:
         f.write(line + "\n")
+
+def _step(label, func, *args, **kwargs):
+    # Runs one arcpy call and logs its start, end and wall-clock time.
+    _wlog("start %s" % label)
+    t = time.time()
+    out = func(*args, **kwargs)
+    _wlog("end   %s (%.0f s)" % (label, time.time() - t))
+    return out
 
 _wlog("Worker started (PID %d) -- about to import arcpy" % _pid)
 
@@ -71,7 +85,7 @@ def cell_statistics(rasters):
         percentile_interpolation_type="AUTO_DETECT"
         )
 
-def aggregate(satyear, prod, envmode="current"):
+def aggregate(satyear, prod, envmode="current", max_days=None):
     # Aggregate all daily AOD .tif files for a satellite-year into one yearly raster.
 
     # Split satyear token into satellite name and year.
@@ -96,7 +110,9 @@ def aggregate(satyear, prod, envmode="current"):
     try:
         # Build list of daily .tif files for this satellite and year.
         rasters = glob.glob(in_folder + "/*" + prod + "_" + sat + "_" + year + "*tif")
-        rasters = [os.path.abspath(r).replace('\\', '/') for r in rasters]
+        rasters = [os.path.abspath(r).replace('\\', '/') for r in sorted(rasters)]
+        if max_days:
+            rasters = rasters[:max_days]
         _wlog("%s: found %d rasters" % (satyear, len(rasters)))
 
         # Define spatial reference (World Sinusoidal).
@@ -141,17 +157,17 @@ def aggregate(satyear, prod, envmode="current"):
             cell = arcpy.Describe(rasters[0]).meanCellWidth
             inputs = ";".join(os.path.normpath(r) for r in rasters)
             gdb = arcpy.management.CreateFileGDB(_scratch, "mosaic_" + satyear + ".gdb").getOutput(0)
-            arcpy.management.MosaicToNewRaster(inputs, gdb, "mean_" + satyear, daily_sr,
-                                               "16_BIT_SIGNED", cell, 1, "MEAN", "FIRST")
+            _step("MosaicToNewRaster on %d rasters" % len(rasters), arcpy.management.MosaicToNewRaster,
+                  inputs, gdb, "mean_" + satyear, daily_sr, "16_BIT_SIGNED", cell, 1, "MEAN", "FIRST")
             mosaic = arcpy.Raster(os.path.join(gdb, "mean_" + satyear))
             e = mosaic.extent
             _wlog("%s: mosaic grid %d x %d, extent %.0f %.0f %.0f %.0f" % (
                 satyear, mosaic.width, mosaic.height, e.XMin, e.YMin, e.XMax, e.YMax))
             # The geodatabase masks empty cells and has no NoData value, so the
             # .tif gets the dailies' NoData value (32767) explicitly.
-            arcpy.management.CopyRaster(mosaic, output_raster, nodata_value="32767",
-                                        pixel_type="16_BIT_SIGNED")
-            arcpy.DefineProjection_management(output_raster, sr)
+            _step("CopyRaster to tif", arcpy.management.CopyRaster, mosaic, output_raster,
+                  nodata_value="32767", pixel_type="16_BIT_SIGNED")
+            _step("DefineProjection 54008", arcpy.DefineProjection_management, output_raster, sr)
         else:
             raise ValueError("Unknown environment: " + envmode)
         _wlog("%s: CellStatistics done, saved %s" % (satyear, output_raster))
@@ -165,18 +181,20 @@ def aggregate(satyear, prod, envmode="current"):
         return False
 
 if __name__ == "__main__":
-    # Entry point when called by propy.bat from the orchestrator.
-    prod    = sys.argv[1]
-    satyear = sys.argv[2]
-    envmode = sys.argv[3] if len(sys.argv) > 3 else "current"
+    # Called by propy.bat from the orchestrator, or directly for debugging, e.g.
+    #   python daily2yearlyAOD_worker.py 3K T2000 mosaic54008 --data-root S:/particulates/data_processing/data_test/T2000_D --max-days 10
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("prod")
+    parser.add_argument("satyear")
+    parser.add_argument("envmode", nargs="?", default="current")
+    parser.add_argument("--data-root", default=None, help="sandbox data root (set at the top of this script)")
+    parser.add_argument("--max-days", type=int, default=None, help="use only the first N daily rasters")
+    args = parser.parse_args()
 
-    #Test for debug 
-    # prod="3K"
-    # satyear="T2000"
-
-    t0 = time.process_time()
-    success = aggregate(satyear, prod, envmode)
-    elapsed = time.process_time() - t0
+    t0 = time.time()
+    success = aggregate(args.satyear, args.prod, args.envmode, args.max_days)
+    elapsed = time.time() - t0
     print("[%s] completed in %.1fs. success=%s" % (satyear, elapsed, str(success)))
 
     sys.exit(0 if success else 1)
