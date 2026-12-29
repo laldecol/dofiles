@@ -8,12 +8,13 @@
 #   added failmarker cleanup for run_python_particulates.
 #2026-11-30: optional arguments for test runs (dofiles#47): --folders and
 #   --pattern (replace the lists below), --data-root <sandbox>.
+#2026-12-29: uber_codes from the raster's position (mylibrary/ascii_grid.py).
 
 import os, sys, time, arcpy, glob, shutil, logging, argparse
 from arcpy import env
 os.chdir("S:\\particulates\\data_processing\\dofiles_la\\dofiles\\raster2list")
 sys.path.insert(0, "S:\\particulates\\data_processing\\dofiles_la\\dofiles\\mylibrary")
-import data_paths
+import ascii_grid, data_paths
 
 def raster2list(outputraster):
 
@@ -44,36 +45,17 @@ def raster2list(outputraster):
 
     tablepath=outputtable + "\\" + basename + ".txt"
 
-    t0=time.process_time()
-    i=0
-    ubercount=1
-    with open(asciipath, 'r') as asciifile, open(tablepath, mode='w') as table:
-        twith1=time.process_time()
-        for line in asciifile:
-            tlinefor1=time.process_time()
-            i+=1
-            if i>=7:
-
-                row=line.split()
-                j=0
-                #Problem: row has no columns.
-                for column in row:
-                    #tcolumnfor1=time.process_time()
-                    #print "Writing column " + str(j) + " of line " + str(i) + " of file " + str(basename)
-                    table.write(str(ubercount)+" "+str(column)+"\n")
-                    j+=1
-                    ubercount+=1
-                    #tcolumnfor2=time.process_time()
-                    #print "Column took " + str(tcolumnfor2-tcolumnfor1) + "seconds."
-                #print "column is " + str(j)
-            tlinefor2=time.process_time()
-            #print "Line took " + str(tlinefor2-tlinefor1) + " seconds."
-            #wait=raw_input("Check line times.")
-        twith2=time.process_time()
-        #print "with took " + str(twith2-twith1) + " seconds."
-    #print (i==int(settingsdict["ROWCOUNT"])+6)
-    #print (j==int(settingsdict["COLUMNCOUNT"]))
-    t1=time.process_time()
+    # uber_codes come from the raster's position in the ASCII header, not from
+    # the line number, because a raster can cover only part of the ubergrid.
+    grid = ascii_grid.read_settings(os.path.join(data_paths.PROD_DATA, "projections", "generated", "settings.txt"))
+    row0, col0, misfit = ascii_grid.ascii_to_table(asciipath, tablepath, grid)
+    message = "%s starts at ubergrid row %d, column %d" % (basename, row0 + 1, col0 + 1)
+    print(message)
+    logging.info(message)
+    if misfit > 0.1:
+        message = "WARNING: %s is off the ubergrid by %.2f of a cell" % (basename, misfit)
+        print(message)
+        logging.warning(message)
 
     #print str((t1-t0)/60)
     #wait=raw_input("Check times (in minutes)")
