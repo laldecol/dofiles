@@ -27,6 +27,7 @@ import datetime, glob, os, shutil, sys, time
 # at DLL loading vs. a hang that happens later during processing.
 # ---------------------------------------------------------------------------
 _pid = os.getpid()
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mylibrary"))
 import data_paths
 _temp = data_paths.temp_dir("dailytile2ubergrid")  # outside the repo
@@ -77,12 +78,11 @@ def process_tile(HV, year, input_folder, out_folder, remap_fire_file, remap_data
     Reclassify all daily FireMask TIF files for one HV tile and year,
     then sum across days with CellStatistics to produce yearly rasters.
 
-    The reclassification uses two ArcInfo INFO tables stored in info_dir/info/:
-      REMAPFIRESV2 -- maps FireMask values to fire-occurrence indicator
-      REMAPDATAV2  -- maps FireMask values to data-availability indicator
-
-    In arcpy, an INFO table named REMAPFIRESV2 in <dir>/info/ is referenced
-    as <dir>/REMAPFIRESV2 (arcpy discovers the info/ subdirectory automatically).
+    The recoding files are text copies of the REMAPFIRESV2 and REMAPDATAV2
+    tables in info/:
+      remapfiresv2.txt -- FireMask values 8-9 are fires, 3-7 are not
+      remapdatav2.txt  -- FireMask values 3, 5 and 7-9 have data, 4 and 6 don't
+    Values not listed (0-2, not processed) become NoData.
 
     CellStatistics "SUM" with ignore_nodata="DATA" sums fire/data values
     across all valid days; pixels with NoData on a given day are excluded
@@ -97,9 +97,6 @@ def process_tile(HV, year, input_folder, out_folder, remap_fire_file, remap_data
     V    = HV[2:4]
     tile = "_H" + H + "_V" + V
     _wlog("process_tile: HV=%s year=%s tile=%s" % (HV, year, tile))
-
-    # INFO table paths: arcpy finds the info/ subdirectory automatically
-    # when given the parent folder path + table name.
 
     # Tile-specific temp folder for intermediate reclassified rasters.
     # Located inside the per-worker scratch workspace to avoid cross-worker
@@ -121,8 +118,8 @@ def process_tile(HV, year, input_folder, out_folder, remap_fire_file, remap_data
         fire_files = []
         data_files = []
 
-        # Reclassify each day's raster using the INFO remap tables.
-        # ReclassByTable returns a Raster object; save it to a temp file so
+        # Reclassify each day's raster using the recoding files.
+        # ReclassByASCIIFile returns a Raster object; save it to a temp file so
         # CellStatistics can work from a stable on-disk list rather than
         # holding all rasters in memory simultaneously.
         for day in daylist:
@@ -131,9 +128,9 @@ def process_tile(HV, year, input_folder, out_folder, remap_fire_file, remap_data
             out_data    = os.path.join(tempfolder, "Data_" + basename)
 
             _wlog("Reclassifying: " + basename)
-            fire_r = arcpy.sa.ReclassByASCIIFile(day, remap_fire_file)
+            fire_r = arcpy.sa.ReclassByASCIIFile(day, remap_fire_file, "NODATA")
             fire_r.save(out_fire)
-            data_r = arcpy.sa.ReclassByASCIIFile(day, remap_data_file)
+            data_r = arcpy.sa.ReclassByASCIIFile(day, remap_data_file, "NODATA")
             data_r.save(out_data)
 
             fire_files.append(out_fire)
@@ -264,8 +261,8 @@ if __name__ == "__main__":
         # year         = "2000"
         # input_folder = "S:\\particulates\\data_processing\\data\\MODIS_FIRE\\source\\daily\\2000"
         # out_folder   = "S:\\particulates\\data_processing\\data\\MODIS_FIRE\\generated\\unit_tests"
-        remap_fire_file="S:\\particulates\\data_processing\\data\\MODIS_FIRE\\source\\unit_tests\\fire_remap.txt"
-        remap_data_file="S:\\particulates\\data_processing\\data\\MODIS_FIRE\\source\\unit_tests\\data_remap.txt"
+        remap_fire_file = os.path.join(SCRIPT_DIR, "remapfiresv2.txt")
+        remap_data_file = os.path.join(SCRIPT_DIR, "remapdatav2.txt")
 
         success = process_tile(HV, year, input_folder, out_folder, remap_fire_file, remap_data_file )
 
