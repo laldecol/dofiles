@@ -7,14 +7,13 @@
 #
 # Two modes (first argv):
 #
-#   tile HV YEAR INPUT_FOLDER OUT_FOLDER INFO_DIR
-#       Reclassify all daily FireMask TIF files for tile HV using the
-#       INFO remap tables, then sum across days using CellStatistics.
+#   tile HV YEAR INPUT_FOLDER OUT_FOLDER
+#       Recode all daily FireMask TIF files for tile HV and sum them across days.
 #       Writes <OUT_FOLDER>/_H??_V??Fire.tif and _H??_V??Data.tif.
 #
-#   mosaic YEAR OUT_YEARLY OUT_1K
-#       Mosaic all per-tile yearly fire and data rasters from OUT_YEARLY
-#       into single global GeoTIFFs in OUT_1K.
+#   mosaic YEAR OUT_YEARLY OUT_1K OUT_5K
+#       Sum the yearly tiles in OUT_YEARLY into global 5 km rasters in OUT_5K
+#       (see mylibrary/fire_grid.py), and mosaic them at 1 km in OUT_1K.
 #
 # Created 2026-07-21 as part of py3 / ArcGIS Pro 3.1 refactor.
 # Previous single-file version saved in _old/dailytile2ubergrid.py.
@@ -29,7 +28,7 @@ import datetime, glob, os, shutil, sys, time
 _pid = os.getpid()
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mylibrary"))
-import data_paths
+import data_paths, fire_grid
 _temp = data_paths.temp_dir("dailytile2ubergrid")  # outside the repo
 _logpath = os.path.join(_temp, "worker_%d.log" % _pid)
 
@@ -46,7 +45,7 @@ _wlog("Worker started (mode=%s) -- about to import arcpy"
       % (sys.argv[1] if len(sys.argv) > 1 else "?"))
 
 import arcpy
-from arcpy.sa import CellStatistics, ReclassByTable
+import numpy as np
 
 _wlog("arcpy imported successfully")
 
@@ -73,92 +72,74 @@ _wlog("CheckOutExtension returned: " + str(_lic))
 # Tile-aggregation mode
 # ---------------------------------------------------------------------------
 
+def grid_of(raster):
+    """Left, top, cell width, cell height, columns and rows of a raster."""
+    e = raster.extent
+    return e.XMin, e.YMax, raster.meanCellWidth, raster.meanCellHeight, raster.width, raster.height
+
+
+def write_raster(a, left, bottom, width, height, nodata, sr, path):
+    """Save an array as a GeoTIFF, replacing any existing one."""
+    if arcpy.Exists(path):
+        arcpy.management.Delete(path)
+    arcpy.NumPyArrayToRaster(a, arcpy.Point(left, bottom), width, height, nodata).save(path)
+    arcpy.management.DefineProjection(path, sr)
+    _wlog("Saved " + path)
+
+
 def process_tile(HV, year, input_folder, out_folder, remap_fire_file, remap_data_file):
     """
-    Reclassify all daily FireMask TIF files for one HV tile and year,
-    then sum across days with CellStatistics to produce yearly rasters.
+    Recode the daily FireMask rasters of one HV tile and sum them over the year.
 
     The recoding files are text copies of the REMAPFIRESV2 and REMAPDATAV2
     tables in info/:
       remapfiresv2.txt -- FireMask values 8-9 are fires, 3-7 are not
       remapdatav2.txt  -- FireMask values 3, 5 and 7-9 have data, 4 and 6 don't
-    Values not listed (0-2, not processed) become NoData.
-
-    CellStatistics "SUM" with ignore_nodata="DATA" sums fire/data values
-    across all valid days; pixels with NoData on a given day are excluded
-    from the sum rather than forcing NoData in the output.
+    Values not listed (0-2, not processed) are NoData. They are left out of the
+    sum, and pixels with NoData on every day are NoData in the output.
 
     Input files:  INPUT_FOLDER/*_H??_V??_B*.tif
     Output files:
         OUT_FOLDER/_H{H}_V{V}Fire.tif  -- annual fire-count raster
         OUT_FOLDER/_H{H}_V{V}Data.tif  -- annual data-count raster
     """
-    H    = HV[0:2]
-    V    = HV[2:4]
-    tile = "_H" + H + "_V" + V
+    tile = "_H" + HV[0:2] + "_V" + HV[2:4]
     _wlog("process_tile: HV=%s year=%s tile=%s" % (HV, year, tile))
 
-    # Tile-specific temp folder for intermediate reclassified rasters.
-    # Located inside the per-worker scratch workspace to avoid cross-worker
-    # lock contention.
-    tempfolder = os.path.join(_scratch, "tile" + tile)
-    shutil.rmtree(tempfolder, ignore_errors=True)
-    os.makedirs(tempfolder, exist_ok=True)
-
-    # Find all daily TIF files for this tile (all bands and days).
-    daylist = glob.glob(os.path.join(input_folder, "*" + tile + "*.tif"))
+    daylist = sorted(glob.glob(os.path.join(input_folder, "*" + tile + "*.tif")))
     if not daylist:
         _wlog("ERROR: no daily TIF files found for tile %s in %s"
               % (tile, input_folder))
         return False
-
     _wlog("Found %d daily file(s) for tile %s" % (len(daylist), tile))
 
     try:
-        fire_files = []
-        data_files = []
+        first = arcpy.Raster(daylist[0])
+        grid, sr = grid_of(first), first.spatialReference
+        recode = {"Fire": fire_grid.read_remap(remap_fire_file), "Data": fire_grid.read_remap(remap_data_file)}
+        total = {k: np.zeros((grid[5], grid[4]), dtype="uint16") for k in recode}
+        valid = {k: np.zeros((grid[5], grid[4]), dtype=bool) for k in recode}
 
-        # Reclassify each day's raster using the recoding files.
-        # ReclassByASCIIFile returns a Raster object; save it to a temp file so
-        # CellStatistics can work from a stable on-disk list rather than
-        # holding all rasters in memory simultaneously.
         for day in daylist:
-            basename    = os.path.basename(day)
-            out_fire    = os.path.join(tempfolder, "Fire_" + basename)
-            out_data    = os.path.join(tempfolder, "Data_" + basename)
+            raster = arcpy.Raster(day)
+            a = arcpy.RasterToNumPyArray(raster, nodata_to_value=0)
+            day_grid = grid_of(raster)
+            if day_grid[4:] != grid[4:] or not np.allclose(day_grid[:4], grid[:4], rtol=0, atol=1e-7):
+                _wlog("Different grid, moved to the first day's: " + os.path.basename(day))
+                a = fire_grid.regrid(a, day_grid, grid)
+            for k, (value, listed) in recode.items():
+                total[k] += value[a]
+                valid[k] |= listed[a]
 
-            _wlog("Reclassifying: " + basename)
-            fire_r = arcpy.sa.ReclassByASCIIFile(day, remap_fire_file, "NODATA")
-            fire_r.save(out_fire)
-            data_r = arcpy.sa.ReclassByASCIIFile(day, remap_data_file, "NODATA")
-            data_r.save(out_data)
-
-            fire_files.append(out_fire)
-            data_files.append(out_data)
-
-        # Output paths for this tile's yearly aggregates.
-        outrasterfire = os.path.join(out_folder, tile + "Fire.tif")
-        outrasterdata = os.path.join(out_folder, tile + "Data.tif")
-
-        # Sum reclassified rasters across all days.
-        _wlog("CellStatistics SUM over %d fire file(s)..." % len(fire_files))
-        out_fire = CellStatistics(fire_files, "SUM", "DATA")
-        out_fire.save(outrasterfire)
-        _wlog("Saved fire raster: " + outrasterfire)
-
-        _wlog("CellStatistics SUM over %d data file(s)..." % len(data_files))
-        out_data = CellStatistics(data_files, "SUM", "DATA")
-        out_data.save(outrasterdata)
-        _wlog("Saved data raster: " + outrasterdata)
+        for k in recode:
+            write_raster(np.where(valid[k], total[k], 65535).astype("uint16"), grid[0], grid[1] - grid[3] * grid[5],
+                         grid[2], grid[3], 65535, sr, os.path.join(out_folder, tile + k + ".tif"))
 
     except Exception as e:
         import traceback
         _wlog("ERROR in process_tile: " + str(e))
         _wlog(traceback.format_exc())
         return False
-    finally:
-        # Always clean up the tile-level temp files regardless of success/failure.
-        shutil.rmtree(tempfolder, ignore_errors=True)
 
     _wlog("process_tile done: " + tile)
     return True
@@ -168,9 +149,21 @@ def process_tile(HV, year, input_folder, out_folder, remap_fire_file, remap_data
 # Mosaic mode
 # ---------------------------------------------------------------------------
 
-def run_mosaic(year, out_yearly, out_1k):
+def sum_to_5k(inputs, out_raster, sr):
+    """Global 5 km sums of the yearly tiles, on the grid of the old Fire data."""
+    rasters = {os.path.basename(f): arcpy.Raster(f) for f in inputs}
+    grids = {name: grid_of(r) for name, r in rasters.items()}
+    sums = fire_grid.Sum5k(grids)
+    _wlog("5 km grid: 1 km cell %.10f, left %.8f, bottom %.8f" % (sums.cell, sums.left, sums.bottom))
+    for name, r in rasters.items():
+        a = arcpy.RasterToNumPyArray(r, nodata_to_value=65535)
+        sums.add(a, a != 65535, grids[name])
+    write_raster(sums.result(-9999), sums.left, sums.bottom, sums.size, sums.size, -9999, sr, out_raster)
+
+
+def run_mosaic(year, out_yearly, out_1k, out_5k):
     """
-    Mosaic all per-tile yearly fire and data rasters into single global GeoTIFFs.
+    Combine all per-tile yearly fire and data rasters into global GeoTIFFs.
 
     MosaicToNewRaster with mosaic_method="SUM" combines spatially non-overlapping
     MODIS tiles into a single global raster. For non-overlapping areas (the normal
@@ -179,8 +172,8 @@ def run_mosaic(year, out_yearly, out_1k):
 
     Input files:  OUT_YEARLY/*Fire.tif, OUT_YEARLY/*Data.tif
     Output files:
-        OUT_1K/Fire{year}.tif  -- global yearly fire count
-        OUT_1K/Data{year}.tif  -- global yearly data count
+        OUT_5K/Fire{year}.tif, Data{year}.tif  -- global 5 km sums, used by the pipeline
+        OUT_1K/Fire{year}.tif, Data{year}.tif  -- global 1 km counts
     """
     _wlog("run_mosaic: year=%s" % year)
 
@@ -202,6 +195,8 @@ def run_mosaic(year, out_yearly, out_1k):
             ("Fire", inputs_fire, "Fire" + year + ".tif"),
             ("Data", inputs_data, "Data" + year + ".tif"),
         ]:
+            sum_to_5k(inputs, os.path.join(out_5k, outname), sr)
+
             out_raster = os.path.join(out_1k, outname)
 
             # Remove any existing output so MosaicToNewRaster can write cleanly.
@@ -240,7 +235,7 @@ if __name__ == "__main__":
     if len(sys.argv) < 2:
         print("Usage:")
         print("  dailytile2ubergrid_worker.py tile HV YEAR INPUT_FOLDER OUT_FOLDER")
-        print("  dailytile2ubergrid_worker.py mosaic YEAR OUT_YEARLY OUT_1K")
+        print("  dailytile2ubergrid_worker.py mosaic YEAR OUT_YEARLY OUT_1K OUT_5K")
         sys.exit(1)
 
     mode = sys.argv[1]
@@ -249,7 +244,7 @@ if __name__ == "__main__":
     t0   = time.process_time()
 
     if mode == "tile":
-        if len(sys.argv) < 7:
+        if len(sys.argv) < 6:
             print("tile mode requires: HV YEAR INPUT_FOLDER OUT_FOLDER")
             sys.exit(1)
         HV           = sys.argv[2]
@@ -267,18 +262,19 @@ if __name__ == "__main__":
         success = process_tile(HV, year, input_folder, out_folder, remap_fire_file, remap_data_file )
 
     elif mode == "mosaic":
-        if len(sys.argv) < 5:
-            print("mosaic mode requires: YEAR OUT_YEARLY OUT_1K")
+        if len(sys.argv) < 6:
+            print("mosaic mode requires: YEAR OUT_YEARLY OUT_1K OUT_5K")
             sys.exit(1)
             
         year       = sys.argv[2]
         out_yearly = sys.argv[3]
         out_1k     = sys.argv[4]
+        out_5k     = sys.argv[5]
         # year       = "2015"
         # out_yearly = "S:\\particulates\\data_processing\\data\\MODIS_FIRE\\generated\\yearly\\2015"
         # out_1k     = "S:\\particulates\\data_processing\\data\\MODIS_FIRE\\generated\\yearly\\1k"
 
-        success = run_mosaic(year, out_yearly, out_1k)
+        success = run_mosaic(year, out_yearly, out_1k, out_5k)
 
     else:
         print("Unknown mode: %s  (expected 'tile' or 'mosaic')" % mode)
