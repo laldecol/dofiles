@@ -1,22 +1,21 @@
 # ---------------------------------------------------------------------------
 # test_lulc_fire.py
-# Tests of the land use, density and Fire layers against the old data
-# (analyze_me_land_mod5.dta in dtas_backup_aug26).
+# Tests of the land use and density layers against the old data
+# (analyze_me_land_mod5.dta in dtas_backup_aug26). Fire is in test_fire_5k.py.
 # Run in VS Code with the ArcGIS Pro Python, whole or cell by cell (# %%).
 # Run the Setup cell first. Stage 3 needs stage 2. Production is only read,
 # everything is written to OUT.
 # ---------------------------------------------------------------------------
 
 # %% Setup
-import csv, datetime, glob, os, shutil, subprocess, sys
+import csv, glob, os, shutil, subprocess, sys
 import numpy as np
 import pandas as pd
 
 DATA = "S:/particulates/data_processing/data"
 OUT = "S:/particulates/data_processing/data_test/lulc_fire"
 OLD = DATA + "/dtas_backup_aug26/analyze_me_land_mod5.dta"
-LULC_YEARS = {2001: 2000}   # raster year: year in the dta. Others: 2005: 2005, 2010: 2010, 2012: 2015
-FIRE_YEARS = [2000]         # any of 2000, 2005, 2010, 2015
+LULC_YEARS = {2005: 2005, 2010: 2010, 2012: 2015}   # raster year: year in the dta. Also 2001: 2000
 SHIFTS = range(-24, 25)     # rows tested in stage 1
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -25,7 +24,6 @@ sys.path.insert(0, os.path.join(DOFILES, "mylibrary"))
 import ascii_grid, run_manifest
 
 LULC = "MODIS_LULC/generated/yearly/dummy"
-FIRE = "MODIS_FIRE/generated/yearly"
 CATEGORIES = {"water": 0, "crops": 4, "barren": 3}
 GRID = ascii_grid.read_settings(DATA + "/projections/generated/settings.txt")
 NCOLS, NROWS = GRID["ncols"], GRID["nrows"]
@@ -37,8 +35,8 @@ pd.set_option("display.max_columns", 30)
 
 def load_old():
     """Old values by year, indexed by uber_code (populated pixels only)."""
-    cols = ["uber_code", "year", "gpwpop", "area", "density", "Fire"] + list(CATEGORIES)
-    years = set(LULC_YEARS.values()) | set(FIRE_YEARS)
+    cols = ["uber_code", "year", "gpwpop", "area", "density"] + list(CATEGORIES)
+    years = set(LULC_YEARS.values())
     keep = []
     for chunk in pd.read_stata(OLD, columns=cols, chunksize=500000):
         keep.append(chunk[chunk.year.isin(years)])
@@ -108,7 +106,7 @@ def to_table(folder, name):
 
 manifest = run_manifest.start(OUT, inputs=[OLD], hash_files=False, issue="laldecol/dofiles#47",
                               script=os.path.join(HERE, "test_lulc_fire.py"),
-                              expected="water, crops, barren, density and Fire match the old data")
+                              expected="water, crops, barren and density match the old data")
 
 # %% Stage 0. Grid check: which ubergrid files don't cover the whole ubergrid (seconds)
 # offset_rows > 0 means that uber_codes numbered from the first line are too low.
@@ -139,10 +137,10 @@ stage0 = pd.DataFrame(rows)
 save(stage0, "stage0_grids.csv")
 if len(stage0):
     print(stage0.groupby("folder").ok.agg(files="size", ok="sum").to_string())
-    print("\nFiles that don't match the ubergrid:")
-    print(stage0[~stage0.ok.astype(bool)].drop(columns="folder").to_string(index=False))
+    print("\nFiles that don't match the ubergrid, by offset (all files are in the csv):")
+    print(stage0[~stage0.ok.astype(bool)].groupby(["folder", "offset_rows", "offset_cols"]).file.agg(files="size", first="min", last="max").to_string())
 
-# %% Old data, used by stages 1 to 4 (a few minutes)
+# %% Old data, used by stages 1 to 3 (a few minutes)
 old = load_old()
 print({y: len(d) for y, d in old.items()})
 
@@ -202,26 +200,9 @@ for year, w in water.items():
                          missing_new=int(density.isna().sum()), missing_old=int(d.density.isna().sum())))
 save(rows, "stage3_density.csv")
 
-# %% Stage 4. Fire: production 1 km raster -> 5 km sum -> ubergrid -> table, compared with the old data
-# Same sum as resamplesum1kto5k.py.
-import arcpy
-arcpy.CheckOutExtension("Spatial")
-rows = []
-for year in FIRE_YEARS:
-    name = "Fire%d" % year
-    source = os.path.join(DATA, FIRE, "1k", name + ".tif")
-    for f in (source, os.path.join(DATA, FIRE, name + ".tif")):
-        print(f, "modified", datetime.datetime.fromtimestamp(os.path.getmtime(f)) if os.path.exists(f) else "not found")
-    fresh(FIRE, [name])
-    with arcpy.EnvManager(overwriteOutput=True, scratchWorkspace=OUT):
-        arcpy.sa.Aggregate(source, 5, "SUM", "EXPAND", "DATA").save(os.path.join(OUT, FIRE, name + ".tif"))
-    new = to_table(FIRE, name)
-    rows.append(dict(compare("Fire %d" % year, new, old[year].Fire), year=year))
-save(rows, "stage4_fire.csv")
-
 # %% Summary
 outputs = sorted(glob.glob(os.path.join(OUT, "stage*.csv")))
-summary = pd.concat([pd.read_csv(f) for f in outputs if os.path.basename(f)[:6] in ("stage2", "stage3", "stage4")])
+summary = pd.concat([pd.read_csv(f) for f in outputs if os.path.basename(f)[:6] in ("stage2", "stage3")])
 print(summary[["variable", "n_old", "n_both", "missing_new_only", "missing_old_only", "share_identical", "corr",
                "mean_new", "mean_old", "pass"]].to_string(index=False))
 manifest.finish(outputs)

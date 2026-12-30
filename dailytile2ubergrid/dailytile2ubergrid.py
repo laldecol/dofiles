@@ -10,13 +10,10 @@
 #     daily2yearlyAOD.py) so each worker checks out its own ArcGIS Pro license.
 #   - arcpy.CreateRasterCatalog_management and RasterCatalogToRasterDataset_management
 #     (both removed in ArcGIS Pro) replaced with:
-#       * arcpy.sa.CellStatistics(SUM) for per-tile daily->yearly aggregation
+#       * numpy sums for per-tile daily->yearly aggregation
 #       * arcpy.management.MosaicToNewRaster for the global tile mosaic step
-#   - arcpy.gp.ReclassByTable_sa replaced with arcpy.sa.ReclassByTable (returns
-#     a Raster object; caller saves it with .save()).
-#   - Remap table paths corrected: old code used "\\remapfiresv2" (wrong
-#     root-drive-absolute path). Tables are ArcInfo INFO tables stored in
-#     info/ subfolder; correct path is os.path.join(SCRIPT_DIR, "REMAPFIRESV2").
+#   - FireMask recoded with remapfiresv2.txt and remapdatav2.txt, text copies of
+#     the INFO tables in info/.
 #   - Input folder updated from source/daily/ to generated/daily/ to match
 #     output location of the refactored gridhdf2tif.py.
 #   - Fixed path-construction bugs: original lines 121-122 were missing a
@@ -35,11 +32,14 @@
 # Produces (outputs for later stages):
 #   - data/MODIS_FIRE/generated/yearly/<year>/*Fire.tif  (per-tile yearly fire count)
 #   - data/MODIS_FIRE/generated/yearly/<year>/*Data.tif  (per-tile yearly data count)
-#   - data/MODIS_FIRE/generated/yearly/1k/Fire<year>.tif (global yearly fire count)
-#   - data/MODIS_FIRE/generated/yearly/1k/Data<year>.tif (global yearly data count)
+#   - data/MODIS_FIRE/generated/yearly/Fire<year>.tif, Data<year>.tif
+#       (global 5 km sums on the grid of the old Fire data, input of raster2ubergrid)
+#   - data/MODIS_FIRE/generated/yearly/1k/Fire<year>.tif, Data<year>.tif (global 1 km counts)
+#
+# Optional arguments for test runs: --years 2000 or 2000-2005, --data-root <sandbox>
 # ---------------------------------------------------------------------------
 
-import glob, logging, os, shutil, subprocess, sys, time
+import argparse, glob, logging, os, shutil, subprocess, sys, time
 from functools import partial
 from multiprocessing import Pool
 
@@ -58,7 +58,7 @@ WORKER_SCRIPT = os.path.join(SCRIPT_DIR, "dailytile2ubergrid_worker.py")
 
 # Year range to process.
 START_YEAR = 2000
-END_YEAR   = 2000
+END_YEAR   = 2015
 
 # Number of concurrent pool workers (ArcGIS Pro license constraint).
 NW = 8
@@ -86,7 +86,7 @@ def run_tile_via_propy(year, input_folder, out_folder, HV):
     out_folder are bound via functools.partial.
     """
     cmd = [PROPY_BAT, WORKER_SCRIPT, "tile",
-           HV, year, input_folder, out_folder, SCRIPT_DIR]
+           HV, year, input_folder, out_folder]
     try:
         env = os.environ.copy()
         env.pop("PYTHONHOME", None)    # prevent ArcGIS Pro from picking up
@@ -108,13 +108,13 @@ def run_tile_via_propy(year, input_folder, out_folder, HV):
         return [999, HV, "", "Exception launching subprocess: %r" % e]
 
 
-def run_mosaic_via_propy(year, out_yearly_folder, out_1k_folder):
+def run_mosaic_via_propy(year, out_yearly_folder, out_1k_folder, out_5k_folder):
     """
     Launch the mosaic worker for one year via propy.bat. Blocking (not pooled).
     Returns (returncode, stdout_text, stderr_text).
     """
     cmd = [PROPY_BAT, WORKER_SCRIPT, "mosaic",
-           year, out_yearly_folder, out_1k_folder]
+           year, out_yearly_folder, out_1k_folder, out_5k_folder]
     try:
         env = os.environ.copy()
         env.pop("PYTHONHOME", None)
@@ -154,6 +154,13 @@ def BandTIFtilename(inputfile):
 
 if __name__ == '__main__':
 
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--years", default="%d-%d" % (START_YEAR, END_YEAR), help="e.g. 2000 or 2000-2015")
+    parser.add_argument("--data-root", default=None, help="sandbox data root")
+    args = parser.parse_args()
+    data_paths.set_root(args.data_root)
+    first_year, last_year = int(args.years.split("-")[0]), int(args.years.split("-")[-1])
+
     logging.basicConfig(
         format='%(asctime)s %(message)s',
         filename='dailytile2ubergrid.log',
@@ -186,13 +193,11 @@ if __name__ == '__main__':
     logging.info('Cleaned temp folder %s', temp_dir)
 
     # Ensure the global mosaic output folder (1k/) exists.
-    out_1k = os.path.abspath(os.path.join(
-        SCRIPT_DIR, '..', '..', '..', 'data',
-        'MODIS_FIRE', 'generated', 'yearly', '1k'))
+    out_1k = data_paths.resolve('MODIS_FIRE/generated/yearly/1k')
     os.makedirs(out_1k, exist_ok=True)
     logging.info('Global mosaic output folder: %s', out_1k)
 
-    years = [str(y) for y in range(START_YEAR, END_YEAR + 1)]
+    years = [str(y) for y in range(first_year, last_year + 1)]
     all_fatal = []
     t0 = time.process_time()
 
@@ -200,12 +205,8 @@ if __name__ == '__main__':
         logging.info('--- Year %s ---', year)
 
         # Build absolute paths so they survive being passed as argv to the worker.
-        input_folder = os.path.abspath(os.path.join(
-            SCRIPT_DIR, '..', '..', '..', 'data',
-            'MODIS_FIRE', 'source', 'daily', year))
-        out_folder = os.path.abspath(os.path.join(
-            SCRIPT_DIR, '..', '..', '..', 'data',
-            'MODIS_FIRE', 'generated', 'yearly', year))
+        input_folder = data_paths.resolve('MODIS_FIRE/source/daily/' + year)
+        out_folder = data_paths.resolve('MODIS_FIRE/generated/yearly/' + year)
 
         # Verify the daily input folder exists before processing this year.
         if not os.path.isdir(input_folder):
@@ -251,7 +252,11 @@ if __name__ == '__main__':
             logging.info('Year %s, run %d: submitting %d tile(s) to pool.',
                          year, run, len(pending_hvs))
             pool = Pool(processes=NW)
-            results = pool.map(tile_runner, pending_hvs)
+            results = []
+            for result in pool.imap_unordered(tile_runner, pending_hvs):
+                results.append(result)
+                if len(results) % 25 == 0 or len(results) == len(pending_hvs):
+                    print('%s %s: %d of %d tiles' % (time.strftime('%H:%M'), year, len(results), len(pending_hvs)), flush=True)
             pool.close()
             pool.join()
 
@@ -294,7 +299,7 @@ if __name__ == '__main__':
 
         logging.info('Year %s: mosaicking %d tile(s) into global raster.',
                      year, tile_fire_count)
-        rc, out, err = run_mosaic_via_propy(year, out_folder, out_1k)
+        rc, out, err = run_mosaic_via_propy(year, out_folder, out_1k, os.path.dirname(out_1k))
         logging.info('[%s mosaic] rc=%d', year, rc)
         if out:
             logging.info('[%s mosaic] stdout:\n%s', year, out)
