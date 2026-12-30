@@ -121,12 +121,14 @@ RECODINGS = {"8-9 (old table)": lambda k: k["high"], "7-9 (fire_remap.txt)": lam
 
 sizes = {"1/120": 1 / 120, "30.000047 seconds": 30.000047779492313 / 3600,
          "current 1 km raster": grid_of(os.path.join(YEARLY, "Fire%d.tif" % FIRE_YEAR))[2]}
-one_per_v = {}
+one_per_tile = {}
 for n in names:
-    if n.endswith(".tif") and "_V" in n:
-        one_per_v.setdefault(n.split("_V")[1][:2], n)
-for v, n in sorted(one_per_v.items()):
-    sizes["tiles V" + v] = grid_of(os.path.join(DAILY, n))[2]
+    if n.endswith(".tif") and "_H" in n and "_V" in n:
+        one_per_tile.setdefault("H" + n.split("_H")[1][:6], n)
+for t, n in sorted(one_per_tile.items()):
+    size = grid_of(os.path.join(DAILY, n))[2]
+    if all(abs(size - z) > 1e-8 for z in sizes.values()):    # tiles share sizes, keep one of each
+        sizes["tile " + t] = size
 print({k: round(v, 8) for k, v in sizes.items()})
 
 
@@ -193,11 +195,10 @@ for tile, k in counts.items():
                                 n=len(target), n_fires=int((target > 0).sum())))
         return max(r["share_identical"] for r in results if r["tile"] == tile)
 
-    done = {}
-    for label, size in sizes.items():
-        if not any(abs(size - z) < 1e-9 for z in done.values()):
-            done[label] = size
-            top_share = try_size(label, size)
+    # A 5 x 5 block has to fit in the 10 tile pixels kept around each cell. Only polar tiles are coarser
+    fits = {label: size for label, size in sizes.items() if 5 * size <= 9 * min(dx, dy)}
+    print("%s: trying %d cell sizes, too coarse: %s" % (tile, len(fits), sorted(set(sizes) - set(fits))), flush=True)
+    top_share = max(try_size(label, size) for label, size in fits.items())
     if top_share < 0.8 and not tested:
         print(tile, "no listed cell size fits, trying others (a few minutes)", flush=True)
         for size in np.arange(0.0082, 0.0094, 0.00001):
