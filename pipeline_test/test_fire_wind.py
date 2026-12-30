@@ -17,7 +17,7 @@ DATA = "S:/particulates/data_processing/data"
 OUT = "S:/particulates/data_processing/data_test/fire_wind"
 OLD = DATA + "/dtas_backup_aug26"
 FIRE_YEAR = 2000            # any of 2000, 2005, 2010, 2015
-TILES = ["H20_V10", "H28_V07", "H12_V10", "H25_V06", "H20_V04"]   # MODIS tiles to recount in stage 3
+TILES = ["H20_V10", "H28_V07", "H12_V10", "H25_V06", "H20_V04"]   # MODIS tiles to recount in stage 2
 WIND_YEARS = [2000, 2015]
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -85,42 +85,7 @@ for f in sorted(glob.glob(os.path.join(YEARLY, "*.tif"))):
                      modified=datetime.datetime.fromtimestamp(os.path.getmtime(f)).strftime("%Y-%m-%d")))
 print(save(rows, "stage1_rasters.csv").to_string(index=False))
 
-# %% Stage 2. Slide the 5 x 5 window over the current 1 km raster (a few minutes)
-# A clear peak away from 0 means the old Fire sits in a different place.
-path = os.path.join(YEARLY, "Fire%d.tif" % FIRE_YEAR)
-g = grid_of(path)
-MOVES = range(-12, 13)      # 1 km pixels, positive = south / east. 0 = window centred on the cell
-STRIP, PAD = 2000, 20
-r = np.floor((g[1] - lat) / g[3]).astype("int64")
-c = np.floor((lon - g[0]) / g[2]).astype("int64")
-usable = (r >= PAD) & (r < g[5] - PAD) & (c >= PAD) & (c < g[4] - PAD)
-total = {(i, j): np.zeros(8) for i in MOVES for j in MOVES}
-for first in range(0, g[5], STRIP):
-    here = np.flatnonzero(usable & (r >= first) & (r < first + STRIP))
-    if not len(here):
-        continue
-    top = max(0, first - PAD)
-    a = read_rows(path, g, top, min(g[5], first + STRIP + PAD) - top)
-    s = np.zeros((a.shape[0] + 1, a.shape[1] + 1), dtype="uint32")   # running sums, the difference gives any window
-    s[1:, 1:] = a.astype("uint32").cumsum(axis=0, dtype="uint32").cumsum(axis=1, dtype="uint32")
-    o, r0, c0 = old_fire[here], r[here] - top - 2, c[here] - 2
-    for (i, j), t in total.items():
-        y, x = r0 + i, c0 + j
-        v = (s[y + 5, x + 5] - s[y, x + 5] - s[y + 5, x] + s[y, x]).astype("float64")
-        f = (v > 0) | (o > 0)
-        t += [len(v), v.sum(), (v * v).sum(), (v * o).sum(), o.sum(), (o * o).sum(), ((v == o) & f).sum(), f.sum()]
-    print("rows %d to %d done" % (first, first + STRIP), flush=True)
-rows = []
-for (i, j), (n, sv, svv, svo, so, soo, same, fires) in total.items():
-    rows.append(dict(rows_south=i, cols_east=j, n=int(n), share_identical=same / fires, ratio=sv / so,
-                     corr=(n * svo - sv * so) / np.sqrt((n * svv - sv ** 2) * (n * soo - so ** 2))))
-moves = save(rows, "stage2_window.csv").sort_values("corr", ascending=False)
-print("Best windows (share_identical is among cells with fires in either series):")
-print(moves.head(10).round(4).to_string(index=False))
-print("Window centred on the cell:")
-print(moves[(moves.rows_south == 0) & (moves.cols_east == 0)].round(4).to_string(index=False))
-
-# %% Stage 3a. Recount fires from the daily rasters of a few tiles (minutes per tile, kept in OUT)
+# %% Stage 2a. Recount fires from the daily rasters of a few tiles (minutes per tile, kept in OUT)
 names = os.listdir(DAILY)
 counts = {}
 for tile in TILES:
@@ -149,7 +114,7 @@ for tile in TILES:
     print("%s: %d days, cell %.6f, fires 8-9: %d, class 7: %d (%.0f s)" % (
         tile, len(files), g[2], high.sum(), low.sum(), time.time() - t0), flush=True)
 
-# %% Stage 3b. Which recoding and which 5 km grid reproduce the old Fire in those tiles
+# %% Stage 2b. Which recoding and which 5 km grid reproduce the old Fire in those tiles
 # Tries cell sizes and origins for the old 1 km raster, sums its 5 x 5 blocks, and
 # gives each ubergrid cell the block that contains its centre.
 RECODINGS = {"8-9 (old table)": lambda k: k["high"], "7-9 (fire_remap.txt)": lambda k: k["high"] + k["low"]}
@@ -241,11 +206,11 @@ for tile, k in counts.items():
     print("%s done" % tile, flush=True)
 
 if results:
-    fit = save(results, "stage3_fire_grid.csv").sort_values(["tile", "share_identical"], ascending=[True, False])
+    fit = save(results, "stage2_fire_grid.csv").sort_values(["tile", "share_identical"], ascending=[True, False])
     print("Best fits by tile. x0, y0 = start of the 5 km blocks, in degrees from 180W and 90N:")
     print(fit.groupby(["tile", "recoding"], sort=False).head(2).round(5).to_string(index=False))
 
-# %% Stage 4. Wind: row shift that matches the old data (a few minutes)
+# %% Stage 3. Wind: row shift that matches the old data (a few minutes)
 # shift = rows added to the numbering that starts at the first line of the file.
 names = ["%swnd_%d" % (d, y) for y in WIND_YEARS for d in "uv"]
 wind = pd.concat(pd.read_stata(OLD + "/analyze_me_flux.dta", columns=["uber_code"] + names, chunksize=1000000))
@@ -281,7 +246,7 @@ for name in names:
     for label, shift in (("best", best), ("header", expected), ("production", 0)):
         rows.append(dict(variable=name, case=label, shift=shift, **score(shift)))
     print(name, "best shift %d, header says %d" % (best, expected), flush=True)
-print(save(rows, "stage4_wind.csv").round(4).to_string(index=False))
+print(save(rows, "stage3_wind.csv").round(4).to_string(index=False))
 
 # %% Finish
 manifest.finish(sorted(glob.glob(os.path.join(OUT, "stage*.csv"))))
